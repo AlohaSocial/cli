@@ -24,7 +24,7 @@ func (t *Theme) AccountLine(a *api.Account, index int, note string) string {
 	if a.Bot {
 		bits = append(bits, "bot")
 	}
-	bits = append(bits, Count(int64(a.FollowersCount))+" followers")
+	bits = append(bits, Count(int64(a.FollowersCount))+pluralS(int64(a.FollowersCount), " follower"))
 	if note != "" {
 		bits = append(bits, note)
 	}
@@ -86,8 +86,9 @@ func (t *Theme) Profile(a *api.Account, rel *api.Relationship) string {
 			b.WriteString(t.Muted.Render(fmt.Sprintf("%-*s", w, CleanLine(f.Name))) + "  " + CleanLine(val) + mark + "\n")
 		}
 	}
-	b.WriteString("\n" + t.Faint.Render(fmt.Sprintf("%s posts · %s following · %s followers",
-		Count(int64(a.StatusesCount)), Count(int64(a.FollowingCount)), Count(int64(a.FollowersCount)))))
+	b.WriteString("\n" + t.Faint.Render(fmt.Sprintf("%s%s · %s following · %s%s",
+		Count(int64(a.StatusesCount)), pluralS(int64(a.StatusesCount), " post"), Count(int64(a.FollowingCount)),
+		Count(int64(a.FollowersCount)), pluralS(int64(a.FollowersCount), " follower"))))
 	if !a.CreatedAt.IsZero() {
 		b.WriteString(t.Faint.Render(" · joined " + a.CreatedAt.Local().Format("Jan 2006")))
 	}
@@ -170,4 +171,12 @@ func (t *Theme) Notification(n *api.Notification, index int, o StatusOpts) strin
 		}
 	}
 	return b.String()
+}
+
+// pluralS is word, with an "s" unless n is 1.
+func pluralS(n int64, word string) string {
+	if n == 1 {
+		return word
+	}
+	return word + "s"
 }
