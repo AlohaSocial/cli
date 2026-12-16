@@ -51,9 +51,9 @@ func CleanLine(s string) string {
 
 func isBidiControl(r rune) bool {
 	switch r {
-	case '‪', '‫', '‬', '‭', '‮', // LRE RLE PDF LRO RLO
-		'⁦', '⁧', '⁨', '⁩', // LRI RLI FSI PDI
-		'‎', '‏', '؜': // LRM RLM ALM
+	case '\u202a', '\u202b', '\u202c', '\u202d', '\u202e', // LRE RLE PDF LRO RLO
+		'\u2066', '\u2067', '\u2068', '\u2069', // LRI RLI FSI PDI
+		'\u200e', '\u200f', '\u061c': // LRM RLM ALM
 		return true
 	}
 	return false

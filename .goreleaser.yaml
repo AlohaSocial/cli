@@ -1,0 +1,142 @@
+# SPDX-FileCopyrightText: 2026 Aloha Social contributors
+# SPDX-License-Identifier: MIT
+# GoReleaser v2. Dry run: make snapshot
+version: 2
+project_name: aloha
+
+before:
+  hooks:
+    - go mod download
+    - go run ./cmd/gendocs -md dist-docs/reference -man dist-docs/man
+
+builds:
+  - id: aloha
+    main: ./cmd/aloha
+    binary: aloha
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/alohasocial/cli/internal/version.Version={{ .Version }}
+      - -X github.com/alohasocial/cli/internal/version.Commit={{ .FullCommit }}
+      - -X github.com/alohasocial/cli/internal/version.Date={{ .Date }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "aloha_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - src: dist-docs/man/*
+        dst: man
+        strip_parent: true
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+
+signs:
+  # keyless cosign signature of the checksum file (GitHub OIDC)
+  - cmd: cosign
+    signature: "${artifact}.sig"
+    certificate: "${artifact}.pem"
+    args: [sign-blob, "--output-certificate=${certificate}", "--output-signature=${signature}", "${artifact}", "--yes"]
+    artifacts: checksum
+
+notarize:
+  macos:
+    # skipped until the signing secrets exist
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids: [aloha]
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+
+nfpms:
+  - id: packages
+    package_name: aloha
+    vendor: Aloha Social
+    homepage: https://github.com/alohasocial/cli
+    maintainer: Aloha Social contributors <noreply@aloha.social>
+    description: Aloha Social in your terminal — feeds, posts, Activities, messages and moderation.
+    license: MIT
+    formats: [deb, rpm]
+    bindir: /usr/bin
+    contents:
+      - src: dist-docs/man/*
+        dst: /usr/share/man/man1/
+      - src: LICENSE
+        dst: /usr/share/doc/aloha/LICENSE
+
+brews:
+  - name: aloha
+    repository:
+      owner: AlohaSocial
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: https://github.com/alohasocial/cli
+    description: Aloha Social in your terminal
+    license: MIT
+    install: |
+      bin.install "aloha"
+      man1.install Dir["man/*.1"]
+      generate_completions_from_executable(bin/"aloha", "completion")
+    test: |
+      system "#{bin}/aloha", "version"
+
+scoops:
+  - name: aloha
+    repository:
+      owner: AlohaSocial
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/alohasocial/cli
+    description: Aloha Social in your terminal
+    license: MIT
+
+winget:
+  - name: aloha
+    publisher: AlohaSocial
+    package_identifier: AlohaSocial.CLI
+    short_description: Aloha Social in your terminal
+    license: MIT
+    homepage: https://github.com/alohasocial/cli
+    publisher_url: https://aloha.social
+    repository:
+      owner: AlohaSocial
+      name: winget-pkgs
+      branch: "aloha-{{ .Version }}"
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
+
+release:
+  github:
+    owner: AlohaSocial
+    name: cli
+  draft: true
+  prerelease: auto
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]
