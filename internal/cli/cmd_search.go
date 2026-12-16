@@ -109,7 +109,7 @@ which fetches it to this server.`,
 			if len(res.Hashtags) > 0 {
 				app.Printf("%s\n", t.Heading.Render("Hashtags"))
 				for _, tg := range res.Hashtags {
-					app.Printf("     %s%s\n", t.Tag.Render("#"+render.CleanLine(tg.Name)), tagUse(t, tg))
+					app.Printf("     %s%s\n", t.Tag.Render("#"+render.CleanLine(tg.Name)), tagUsage(t, tg))
 				}
 				app.Printf("\n")
 			}
@@ -132,8 +132,8 @@ which fetches it to this server.`,
 	return cmd
 }
 
-// tagUse is " · 12 posts this week" from a tag's history, or "".
-func tagUse(t *render.Theme, tg api.Tag) string {
+// tagUsage is " · 12 posts this week" from a tag's history, or "".
+func tagUsage(t *render.Theme, tg api.Tag) string {
 	uses, people := 0, 0
 	for _, h := range tg.History {
 		u, _ := strconv.Atoi(h.Uses)
@@ -231,7 +231,7 @@ func newDiscoverCmd(app *App) *cobra.Command {
 				shown = true
 				app.Printf("%s\n", t.Heading.Render("Trending now"))
 				for _, tg := range trendTags {
-					app.Printf("     %s%s\n", t.Tag.Render("#"+render.CleanLine(tg.Name)), tagUse(t, tg))
+					app.Printf("     %s%s\n", t.Tag.Render("#"+render.CleanLine(tg.Name)), tagUsage(t, tg))
 				}
 				app.Printf("\n")
 			}
