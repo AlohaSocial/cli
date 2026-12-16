@@ -1,0 +1,6 @@
+/aloha
+/dist/
+*.test
+*.out
+/coverage.*
+.DS_Store
