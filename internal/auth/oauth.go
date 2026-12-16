@@ -24,7 +24,7 @@ import (
 )
 
 // ClientName is how the app shows up on consent pages and in "authorized apps".
-const ClientName = "Aloha CLI"
+const ClientName = "Aloha Social CLI"
 
 // Website is registered with the app.
 const Website = "https://github.com/alohasocial/cli"
@@ -243,11 +243,11 @@ func (b *Browser) SignIn(ctx context.Context, c *api.Client, info *api.ServerInf
 			res.code = qq.Get("code")
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		msg := "You are signed in to Aloha CLI. You can close this tab and return to the terminal."
+		msg := "You are signed in to Aloha Social CLI. You can close this tab and return to the terminal."
 		if res.err != nil {
 			msg = "Signing in did not finish: " + res.err.Error()
 		}
-		fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><title>Aloha CLI</title><body style="font-family:system-ui;margin:4em auto;max-width:32em"><h1>Aloha CLI</h1><p>%s</p>`, html.EscapeString(msg))
+		fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><title>Aloha Social CLI</title><body style="font-family:system-ui;margin:4em auto;max-width:32em"><h1>Aloha Social CLI</h1><p>%s</p>`, html.EscapeString(msg))
 		done <- res
 	})
 	go func() { _ = srv.Serve(ln) }()

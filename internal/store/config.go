@@ -89,7 +89,7 @@ func (c *Config) Path() string { return c.path }
 // Save writes config.toml (0600: it names accounts and servers).
 func (c *Config) Save() error {
 	var buf bytes.Buffer
-	buf.WriteString("# Aloha CLI configuration. Tokens are not stored here.\n")
+	buf.WriteString("# Aloha Social CLI configuration. Tokens are not stored here.\n")
 	if err := toml.NewEncoder(&buf).Encode(c); err != nil {
 		return err
 	}

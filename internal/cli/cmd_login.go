@@ -269,7 +269,7 @@ func (a *App) loginNextcloud(ctx context.Context, acct *store.Account, noQR bool
 		return err
 	}
 	t := a.Theme()
-	fmt.Fprintf(a.Err, "\nTo give Aloha CLI access to your Nextcloud, open\n  %s\nand grant access.\n", t.Link.Render(lf.Login))
+	fmt.Fprintf(a.Err, "\nTo give Aloha Social CLI access to your Nextcloud, open\n  %s\nand grant access.\n", t.Link.Render(lf.Login))
 	if !noQR && isTTY(a.Err) && !a.Flags.Plain {
 		fmt.Fprintln(a.Err)
 		qrterminal.GenerateHalfBlock(lf.Login, qrterminal.L, a.Err)

@@ -185,7 +185,7 @@ func (s *Secrets) writeFile(all map[string]*Secret) error {
 		return err
 	}
 	var buf bytes.Buffer
-	buf.WriteString("# Aloha CLI credentials. Keep this file private.\n")
+	buf.WriteString("# Aloha Social CLI credentials. Keep this file private.\n")
 	if err := toml.NewEncoder(&buf).Encode(all); err != nil {
 		return err
 	}

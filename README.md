@@ -1,0 +1,224 @@
+<!--
+SPDX-FileCopyrightText: 2026 Aloha Social contributors
+SPDX-License-Identifier: MIT
+-->
+
+<h1 align="center">aloha</h1>
+
+<p align="center">
+  <strong>Aloha Social in your terminal.</strong><br>
+  Read, post, reply and moderate from the command line, script it like <code>git</code>,
+  or live in a full-screen, keyboard-driven client.
+</p>
+
+<p align="center">
+  <img src="docs/media/tui.gif" alt="The aloha full-screen client: a sidebar with My Feed, For you, Local, Global, Photos, Videos, Activities and Direct messages, and a feed of posts with photos described by their alt text" width="860">
+</p>
+
+`aloha` is the command-line client of [Aloha Social](https://github.com/alohasocial/social),
+next to the web app, the Apple apps, the Android app and the desktop app. It
+speaks the same Mastodon-compatible API, so it also works with mastodon.social
+and every other Mastodon-compatible server.
+
+One small binary, no runtime, works over SSH.
+
+---
+
+## Why you'll like it
+
+- **It's fast.** `aloha feed` prints your feed before a browser tab has drawn its first pixel.
+  Catching up on Activities is one command, and replying is one more.
+- **It's scriptable.** Every command speaks `--json` (the server's own objects,
+  untouched), lists stream as NDJSON, and exit codes mean something. Post your
+  release notes from CI, pipe your Saved posts into `jq`, or build a bot in ten lines of shell.
+- **It's a real client, too.** `aloha tui` is a full-screen client with the
+  same keyboard shortcuts as the web app (`j` `k` `l` `b` `r` `n` `?`), threads beside
+  the feed, an inline composer and live updates.
+- **It signs in anywhere.** You get a short code to approve on your phone or laptop.
+  No browser is needed on the machine you're on, so it works on a headless server over SSH.
+- **It's safe by default.** Tokens live in your OS keyring, and an expired token is renewed without asking you.
+  Everything other people wrote is cleaned of terminal escape sequences before
+  it reaches your screen, and a link whose text names another site is flagged.
+- **It's accessible.** `--plain` gives screen-reader friendly output with no box drawing,
+  no colour and no symbols. Alt text is always shown, and a picture without
+  any says so.
+- **It's made for moderators.** Reports, account actions, domain blocks and trends
+  can all be handled from the terminal.
+- **It's Aloha Social all the way.** For you, Photos, Videos, Collections, Statistics,
+  On this day, account backups and attachments straight from your Files: everything the
+  other Aloha Social apps do that makes sense in a terminal.
+
+## A quick tour
+
+### Read your feed
+
+```console
+$ aloha feed -n 3
+```
+
+<img src="docs/media/feed.png" alt="aloha feed printing three posts with author, time, text, photo descriptions and counts" width="860">
+
+Every item gets a number. Use it in the next command:
+
+```console
+$ aloha like @2
+$ aloha reply @2 "Gorgeous light!"
+$ aloha show @2          # the post with its whole thread
+$ aloha open @2 --media  # its photos in your image viewer
+```
+
+### Write
+
+```console
+$ aloha post "Hello from the terminal 👋"
+$ aloha post --media harbour.jpg --alt "Fishing boats in the harbour at dusk" "Evening walk"
+$ aloha post --poll "Tea|Coffee|Both" --poll-expires 6h "Morning question"
+$ aloha post --cw "Spoilers" "The butler did it."
+$ aloha post --schedule "2026-12-24 09:00" "Merry Christmas!"
+$ aloha post                       # opens $EDITOR, with the thread you reply to below the cut line
+```
+
+<img src="docs/media/post.gif" alt="Writing a post with a photo and alt text, then seeing it at the top of the feed" width="860">
+
+### Threads and Activities
+
+<img src="docs/media/thread.png" alt="aloha show printing a post and its replies as an indented tree" width="860">
+
+```console
+$ aloha activities --unread
+$ aloha requests accept @anna
+$ aloha messages send @ben "Lunch tomorrow?"
+$ aloha watch activities           # live, until you press Ctrl-C
+```
+
+### Script it
+
+```console
+# The links of today's most liked posts in Local
+$ aloha feed local -n 40 --json | jq -r 'sort_by(-.favourites_count)[:5][].url'
+
+# Post the latest release from CI, without any config file
+$ ALOHA_SERVER=cloud.example.com ALOHA_TOKEN=$TOKEN aloha post "v2.1 is out: $URL"
+
+# Follow everyone in a list of handles
+$ xargs -n1 aloha follow < friends.txt
+
+# Anything the API can do, with your sign-in
+$ aloha api GET /api/v1/timelines/home -f limit=5 --paginate
+```
+
+<img src="docs/media/json.png" alt="aloha feed --json piped into jq" width="860">
+
+### The full-screen client
+
+```console
+$ aloha tui
+```
+
+| Key | | Key | |
+|---|---|---|---|
+| `j` / `k` | next / previous post | `n` | new post |
+| `l` or `f` | like | `r` | reply |
+| `b` | boost | `q` | quote |
+| `s` | save | `e` | edit your post |
+| `o` / Enter | open the thread | `x` | show content behind a warning |
+| `1`–`9` | sidebar places | `/` | search |
+| `a` | switch account | `:` | run any `aloha` command |
+| `v` | open pictures and videos | `?` | all keys |
+
+### Moderate
+
+```console
+$ aloha login cloud.example.com --admin   # moderator scopes; your server asks for your password
+$ aloha mod reports
+$ aloha mod action @spammer@example.net suspend --text "Spam"
+$ aloha mod domain-blocks add bad.example --severity suspend
+```
+
+## Install
+
+| Platform | Command |
+|---|---|
+| macOS, Linux (Homebrew) | `brew install alohasocial/tap/aloha` |
+| Windows | `winget install AlohaSocial.CLI` or `scoop bucket add alohasocial https://github.com/alohasocial/scoop-bucket && scoop install aloha` |
+| Debian, Ubuntu, Fedora, … | `.deb` and `.rpm` packages on the [releases page](https://github.com/alohasocial/cli/releases) |
+| Anywhere with Go | `go install github.com/alohasocial/cli/cmd/aloha@latest` |
+
+Every release has binaries for macOS, Linux and Windows on Intel and ARM,
+with checksums, an SBOM and Sigstore signatures.
+
+> [!NOTE]
+> No release has been tagged yet. Until then, build from source: `go install github.com/alohasocial/cli/cmd/aloha@latest`
+> or `git clone` and `make build`.
+
+## Sign in
+
+```console
+$ aloha login cloud.example.com
+```
+
+<img src="docs/media/login.png" alt="aloha login showing a short code and a link to approve the sign-in" width="860">
+
+Open the link on any device, check the code and approve it. That's all.
+
+| | |
+|---|---|
+| `aloha login SERVER --browser` | sign in with a browser on this machine instead |
+| `aloha login SERVER --admin` | add the moderation scopes (always in the browser, where you confirm your password) |
+| `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files |
+| `aloha account list` / `use` / `whoami` | several accounts, one of them the default; `--account` on any command |
+| `aloha logout` | sign out on the server and forget the token here |
+
+`ALOHA_SERVER` and `ALOHA_TOKEN` skip all of this, for CI and bots.
+
+## Output for scripts
+
+- Text goes to stdout and progress goes to stderr. Colour is only used on a terminal, and `NO_COLOR` is honoured.
+- `--json` prints exactly what the server sent. `aloha watch --json` prints one event per line.
+- Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | OK |
+| 1 | Other error |
+| 2 | Usage error |
+| 3 | Not signed in, or the sign-in ended |
+| 4 | Not found |
+| 5 | Refused (no permission, or the server rejected the request) |
+| 6 | Rate-limited |
+| 7 | Not offered by this server (an Aloha Social command on another server) |
+| 8 | Network or server error |
+
+## Configuration
+
+| | macOS / Linux | Windows |
+|---|---|---|
+| Settings | `~/.config/aloha/config.toml` | `%AppData%\aloha\config.toml` |
+| Tokens | Keychain / Secret Service | Credential Manager |
+| Cache | `~/.cache/aloha` | `%LocalAppData%\aloha\cache` |
+| Drafts | `~/.local/state/aloha` | `%LocalAppData%\aloha\state` |
+
+`ALOHA_CONFIG_DIR` keeps everything in one folder. On a machine without a
+keyring, tokens go to a file only you can read, and `aloha` tells you so once.
+
+## Works with
+
+Aloha Social gets every command. Any other Mastodon-compatible server gets
+everything except the Aloha Social features (For you, Collections, Statistics,
+On this day, backups and attaching from your Files). Those commands are hidden there, and if you call one anyway it
+exits with code 7.
+
+## Build from source
+
+```console
+$ git clone https://github.com/alohasocial/cli && cd cli
+$ make build      # → ./aloha
+$ make test
+```
+
+Go 1.26 or newer. See [CONTRIBUTING.md](CONTRIBUTING.md), and
+[docs/SPEC.md](docs/SPEC.md) for the design.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
