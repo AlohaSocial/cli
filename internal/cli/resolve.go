@@ -150,18 +150,22 @@ func fetchList[T any](ctx context.Context, c *api.Client, path string, q url.Val
 	if q == nil {
 		q = url.Values{}
 	}
+	// Always ask for a full page and trim here: some servers apply the
+	// limit before they filter (Aloha Social 0.26 hides replies and
+	// repeats after counting), so a small limit can return an empty page
+	// even though older posts exist. Empty pages are skipped as long as
+	// the server links to another one.
+	const perPage = 40
+	const maxEmpty = 10
 	next := path
 	first := true
+	empty := 0
 	for next != "" {
 		var raws []json.RawMessage
 		var resp *api.Response
 		var err error
 		if first {
-			per := limit - len(out.Items)
-			if all || per > 40 {
-				per = 40
-			}
-			q.Set("limit", strconv.Itoa(per))
+			q.Set("limit", strconv.Itoa(perPage))
 			resp, err = c.Get(ctx, next, q, &raws)
 			first = false
 		} else {
@@ -182,7 +186,18 @@ func fetchList[T any](ctx context.Context, c *api.Client, path string, q url.Val
 			}
 		}
 		out.Next = resp.Next()
-		if len(raws) == 0 || (!all && len(out.Items) >= limit) {
+		if !all && len(out.Items) >= limit {
+			break
+		}
+		if len(raws) == 0 {
+			empty++
+			if empty >= maxEmpty || (all && empty >= 2) {
+				break
+			}
+		} else {
+			empty = 0
+		}
+		if out.Next == next {
 			break
 		}
 		next = out.Next
