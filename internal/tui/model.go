@@ -123,8 +123,8 @@ type Model struct {
 // layout remembers where things were drawn, for mouse clicks.
 type layout struct {
 	sideW, mainX0, threadX0 int
-	side                            map[int]int // y → place index
-	main, thread                    map[int]int // y → entry index
+	side                    map[int]int // y → place index
+	main, thread            map[int]int // y → entry index
 }
 
 // New builds the model. Call Run to start it on the terminal.
