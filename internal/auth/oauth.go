@@ -129,9 +129,12 @@ var ErrDenied = errors.New("the sign-in was denied")
 // ErrExpired means nobody approved the code in time.
 var ErrExpired = errors.New("the code expired before it was approved; run `aloha login` again")
 
+// pollUnit is one second of the server's polling interval; tests shrink it.
+var pollUnit = time.Second
+
 // PollDevice waits until the device code is approved, denied or expired.
 func PollDevice(ctx context.Context, c *api.Client, info *api.ServerInfo, app *App, dc *DeviceCode) (*Token, error) {
-	interval := time.Duration(dc.Interval) * time.Second
+	interval := time.Duration(dc.Interval) * pollUnit
 	deadline := time.Now().Add(time.Duration(dc.ExpiresIn) * time.Second)
 	form := url.Values{
 		"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
@@ -168,7 +171,7 @@ func PollDevice(ctx context.Context, c *api.Client, info *api.ServerInfo, app *A
 		switch apiErr.Code {
 		case "authorization_pending":
 		case "slow_down":
-			interval += 5 * time.Second
+			interval += 5 * pollUnit
 		case "access_denied":
 			return nil, ErrDenied
 		case "expired_token":
