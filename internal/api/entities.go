@@ -359,6 +359,7 @@ type Collection struct {
 	Visibility  string `json:"visibility"`
 	ItemsCount  Int64  `json:"items_count"`
 	PostCount   Int64  `json:"post_count"`
+	Size        Int64  `json:"size"`
 	UpdatedAt   string `json:"updated_at"`
 }
 
