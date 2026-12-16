@@ -25,6 +25,10 @@ type StatusOpts struct {
 	Indent    int    // extra indentation (threads)
 	Marker    string // replaces the index column (e.g. "›" for the focused post)
 	NoCounts  bool
+	// NoReplyLine drops the "↳ reply @x" line (Activities already say it).
+	NoReplyLine bool
+	// NoMediaLinks leaves out the address under each attachment (the TUI opens media with v).
+	NoMediaLinks bool
 }
 
 // Status draws one post as a block of lines ending in a newline.
@@ -67,7 +71,7 @@ func (t *Theme) Status(st *api.Status, o StatusOpts) string {
 	line += " " + t.Faint.Render("· "+strings.Join(meta, " · "))
 	b.WriteString(head + line + "\n")
 
-	if shown.InReplyToID != "" && st.Reblog == nil && o.Indent == 0 {
+	if shown.InReplyToID != "" && st.Reblog == nil && o.Indent == 0 && !o.NoReplyLine {
 		who := ""
 		for _, m := range shown.Mentions {
 			if m.ID == shown.InReplyToAccountID {
@@ -99,7 +103,7 @@ func (t *Theme) Status(st *api.Status, o StatusOpts) string {
 	}
 	if (shown.SpoilerText == "" || o.Expand) && len(shown.MediaAttachments) > 0 {
 		for i, a := range shown.MediaAttachments {
-			b.WriteString(t.attachment(a, i+1, len(shown.MediaAttachments), shown.Sensitive && !o.Expand, width, body, o.Images))
+			b.WriteString(t.attachment(a, i+1, len(shown.MediaAttachments), shown.Sensitive && !o.Expand, width, body, o.Images, !o.NoMediaLinks))
 		}
 	}
 	if shown.Quote != nil && shown.Quote.Status != nil {
@@ -215,7 +219,7 @@ func (t *Theme) poll(p *api.Poll, width int, pad string) string {
 	return b.String()
 }
 
-func (t *Theme) attachment(a api.Attachment, n, total int, hidden bool, width int, pad string, img ImageFunc) string {
+func (t *Theme) attachment(a api.Attachment, n, total int, hidden bool, width int, pad string, img ImageFunc, links bool) string {
 	kind := map[string]string{"image": "photo", "gifv": "animation", "video": "video", "audio": "audio"}[a.Type]
 	if kind == "" {
 		kind = "file"
@@ -246,7 +250,7 @@ func (t *Theme) attachment(a api.Attachment, n, total int, hidden bool, width in
 	}
 	label := fmt.Sprintf("[%s %d/%d: %s%s]", kind, n, total, desc, extra)
 	b.WriteString(t.wrap(t.Muted.Render(label), width, pad))
-	if link != "" && !hidden {
+	if link != "" && !hidden && links {
 		b.WriteString(pad + t.Faint.Render(CleanLine(link)) + "\n")
 	}
 	return b.String()

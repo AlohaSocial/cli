@@ -1,0 +1,22 @@
+.TH "ALOHA-MESSAGES-SHOW" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-messages-show \- Read a conversation and mark it as read
+.SH SYNOPSIS
+.B aloha messages show CONVERSATION|@N [flags]
+.SH DESCRIPTION
+Read a conversation and mark it as read
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha-messages(1)

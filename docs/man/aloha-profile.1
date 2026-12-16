@@ -1,0 +1,42 @@
+.TH "ALOHA-PROFILE" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-profile \- Show a profile (yours without ACCOUNT), or its posts, photos, videos, tagged posts or collections
+.SH SYNOPSIS
+.B aloha profile [ACCOUNT] [flags]
+.SH DESCRIPTION
+Show a profile (yours without ACCOUNT), or its posts, photos, videos, tagged posts or collections
+.SH OPTIONS
+.nf
+      --all            follow pagination and fetch everything
+      --collections    the account's collections (Aloha)
+  -n, --limit int      how many items to show (default 20)
+      --max string     only items older than this id
+      --photos         list posts with pictures
+      --posts          list the account's posts
+      --replies        list posts including replies
+      --since string   only items newer than this id
+      --tagged         posts the account is tagged in (Aloha)
+      --videos         list posts with videos
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha profile
+  aloha profile @maya@cloud.example.com
+  aloha profile @3 --photos
+  aloha profile --collections
+.fi
+.SH SEE ALSO
+aloha(1), aloha-profile-edit(1)

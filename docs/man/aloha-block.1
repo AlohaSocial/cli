@@ -1,0 +1,27 @@
+.TH "ALOHA-BLOCK" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-block \- Block accounts: they cannot see or reach you
+.SH SYNOPSIS
+.B aloha block ACCOUNT... [flags]
+.SH DESCRIPTION
+Block accounts: they cannot see or reach you
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha block @maya@cloud.example.com
+  aloha block @2 @5
+.fi
+.SH SEE ALSO
+aloha(1)

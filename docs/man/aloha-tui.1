@@ -1,0 +1,29 @@
+.TH "ALOHA-TUI" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-tui \- Open the full-screen terminal client
+.SH SYNOPSIS
+.B aloha tui [flags]
+.SH DESCRIPTION
+Open the full-screen client: a sidebar with your feeds, Activities, direct
+messages, lists and tags; the timeline; and, on wide terminals, the open
+thread beside it. Press ? inside for the keys; they are the web app's
+(j/k, l like, b boost, r reply, n new post …).
+.SH OPTIONS
+.nf
+      --no-mouse   do not capture the mouse (lets the terminal select text)
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha(1)

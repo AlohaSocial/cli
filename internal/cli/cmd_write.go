@@ -77,7 +77,7 @@ func (p *postFlags) add(cmd *cobra.Command, withReply bool) {
 	f.StringVar(&p.in.Quote, "quote", "", "quote this post (id, URL or @N)")
 	f.StringArrayVarP(&p.in.Media, "media", "m", nil, "attach a picture, video, audio file or document (repeatable)")
 	f.StringArrayVar(&p.in.Alt, "alt", nil, "description of the attachment at the same position (repeatable)")
-	f.StringArrayVar(&p.in.FromFiles, "from-files", nil, "attach a file from your Nextcloud Files (needs `aloha login --nextcloud`)")
+	f.StringArrayVar(&p.in.FromFiles, "from-files", nil, "attach a file from your Files (needs `aloha login --nextcloud`)")
 	f.StringVar(&p.in.SpoilerText, "cw", "", "content warning shown before the text")
 	f.StringVarP(&p.in.Visibility, "visibility", "v", "", "public, unlisted (quiet public), followers or direct")
 	f.StringVar(&p.pollRaw, "poll", "", `poll choices separated by "|", e.g. "Tea|Coffee"`)

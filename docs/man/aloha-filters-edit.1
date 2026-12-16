@@ -1,0 +1,36 @@
+.TH "ALOHA-FILTERS-EDIT" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-filters-edit \- Change a filter
+.SH SYNOPSIS
+.B aloha filters edit ID [flags]
+.SH DESCRIPTION
+Change a filter
+.SH OPTIONS
+.nf
+      --action string                warn (show behind a warning), hide, or blur (media only) (default "warn")
+      --context string               where it applies: home, notifications, public, thread, account (comma-separated) or all (default "all")
+      --expires string               end the filter after this long (1h, 7d); never by default
+  -k, --keyword stringArray          a word or phrase to filter (repeatable)
+      --partial                      also match inside longer words
+      --remove-keyword stringArray   drop a keyword (repeatable)
+      --title string                 new title
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha filters edit 3 --keyword finale --remove-keyword spoiler --action hide
+.fi
+.SH SEE ALSO
+aloha-filters(1)

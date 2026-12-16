@@ -1,0 +1,42 @@
+.TH "ALOHA-API" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-api \- Call any API route with your sign-in (like `gh api`)
+.SH SYNOPSIS
+.B aloha api METHOD PATH [flags]
+.SH DESCRIPTION
+Call any route of the server's API with the current account's token and
+print the answer. -f adds a field (a query parameter for GET, a JSON body
+field otherwise); values true, false, null and numbers are sent as such, use
+-F to always send a string. --input sends a file (or - for stdin) as the body.
+.SH OPTIONS
+.nf
+  -f, --field stringArray       add a field key=value (typed: numbers, true/false, null)
+  -H, --header stringArray      add a request header
+  -i, --include                 print the status and headers too
+      --input string            send this JSON file as the body (- for stdin)
+      --nextcloud               authenticate with the Nextcloud app password instead of the token
+      --paginate                follow Link pagination and print one array
+  -F, --raw-field stringArray   add a string field key=value
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha api GET /api/v1/accounts/verify_credentials
+  aloha api GET /api/v1/timelines/home -f limit=5 --paginate
+  aloha api POST /api/v1/statuses -f status="Hello from the API"
+  aloha api PATCH /api/v1/social/break_reminder -f minutes=45
+.fi
+.SH SEE ALSO
+aloha(1)

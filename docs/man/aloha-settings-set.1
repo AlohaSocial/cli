@@ -1,0 +1,37 @@
+.TH "ALOHA-SETTINGS-SET" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-settings-set \- Change one setting
+.SH SYNOPSIS
+.B aloha settings set KEY VALUE [flags]
+.SH DESCRIPTION
+Change one setting. Keys:
+
+  break-reminder  minutes before the apps suggest a break (0 or off = never), Aloha only
+  discoverable    list your account in directories and suggestions: true or false
+  expand-media    media others marked sensitive: show_all, default (blurred) or hide_all; "" follows the server
+  language        default language of new posts (ISO 639-1, e.g. de)
+  locked          approve new followers by hand: true or false
+  sensitive       mark your media as sensitive by default: true or false
+  visibility      default audience of new posts: public, unlisted, followers or direct
+
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha settings set visibility followers
+  aloha settings set expand-media hide_all
+  aloha settings set break-reminder 45
+.fi
+.SH SEE ALSO
+aloha-settings(1)

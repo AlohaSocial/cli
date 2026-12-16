@@ -156,6 +156,7 @@ func (t *Theme) Notification(n *api.Notification, index int, o StatusOpts) strin
 			o.Indent = 0
 			o.Index = 0
 			o.Marker = " "
+			o.NoReplyLine = true
 			full := t.Status(n.Status, o)
 			// drop the author line: the head already says who
 			if i := strings.IndexByte(full, '\n'); i >= 0 {

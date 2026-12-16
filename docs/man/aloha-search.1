@@ -1,0 +1,39 @@
+.TH "ALOHA-SEARCH" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-search \- Search people, hashtags and posts
+.SH SYNOPSIS
+.B aloha search TEXT [flags]
+.SH DESCRIPTION
+Search people, hashtags and posts. --resolve also looks up an address
+on another server (a handle like @someone@example.social or a post's URL),
+which fetches it to this server.
+.SH OPTIONS
+.nf
+  -n, --limit int   results per kind (default 10)
+      --people      only people
+      --posts       only posts
+      --resolve     look up handles and URLs on their own server
+      --tags        only hashtags
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha search hiking
+  aloha search --people maya
+  aloha search --resolve @someone@mastodon.social
+  aloha search --posts "first frost" --json
+.fi
+.SH SEE ALSO
+aloha(1)

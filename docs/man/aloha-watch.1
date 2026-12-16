@@ -1,0 +1,39 @@
+.TH "ALOHA-WATCH" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-watch \- Follow a feed or your Activities live, until Ctrl-C
+.SH SYNOPSIS
+.B aloha watch [my|local|global|activities|tag TAG|list NAME] [flags]
+.SH DESCRIPTION
+Print new posts (or Activities) as they arrive, until you press Ctrl-C.
+
+It uses the server's live stream when there is one and otherwise checks
+every 30 seconds. With --json every event is one line of JSON (NDJSON):
+{"event":"update","payload":{…post…}}, "notification", "delete",
+"status.update", and "error" lines when a check failed.
+.SH OPTIONS
+.nf
+      --interval duration   how often to check when there is no live stream (default 30s)
+      --poll                do not use the live stream; check every --interval
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha watch
+  aloha watch activities
+  aloha watch tag nextcloud
+  aloha watch local --json | jq -r 'select(.event=="update") | .payload.url'
+.fi
+.SH SEE ALSO
+aloha(1)

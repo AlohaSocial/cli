@@ -1,0 +1,25 @@
+.TH "ALOHA" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha \- Aloha Social in your terminal
+.SH DESCRIPTION
+aloha reads and writes Aloha Social, and any Mastodon-compatible server,
+from the command line: feeds, posts, Activities, direct messages, profiles,
+lists and moderation. Run `aloha tui` for the full-screen client.
+
+Posts and accounts can be named by id, by URL, or as @N: the Nth item of
+the last listing you printed (for example `aloha like @3`).
+.SH OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha-account(1), aloha-activities(1), aloha-api(1), aloha-apps(1), aloha-backup(1), aloha-block(1), aloha-boost(1), aloha-collections(1), aloha-delete(1), aloha-discover(1), aloha-drafts(1), aloha-edit(1), aloha-export(1), aloha-feed(1), aloha-filters(1), aloha-follow(1), aloha-followers(1), aloha-following(1), aloha-like(1), aloha-liked(1), aloha-lists(1), aloha-login(1), aloha-logout(1), aloha-memories(1), aloha-messages(1), aloha-mod(1), aloha-mute(1), aloha-open(1), aloha-pin(1), aloha-post(1), aloha-profile(1), aloha-reply(1), aloha-requests(1), aloha-save(1), aloha-saved(1), aloha-scheduled(1), aloha-search(1), aloha-settings(1), aloha-show(1), aloha-statistics(1), aloha-tags(1), aloha-thread(1), aloha-tui(1), aloha-unblock(1), aloha-unfollow(1), aloha-unmute(1), aloha-version(1), aloha-vote(1), aloha-watch(1)

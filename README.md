@@ -26,8 +26,8 @@ One small binary, no runtime, works over SSH.
 
 ## Why you'll like it
 
-- **It's fast.** `aloha feed` prints your feed before a browser tab has drawn its first pixel.
-  Catching up on Activities is one command, and replying is one more.
+- **It's quick.** One command shows your feed, one more answers a post. No tabs, no
+  scrolling past things you have seen, no waiting for a page to load.
 - **It's scriptable.** Every command speaks `--json` (the server's own objects,
   untouched), lists stream as NDJSON, and exit codes mean something. Post your
   release notes from CI, pipe your Saved posts into `jq`, or build a bot in ten lines of shell.
@@ -78,11 +78,13 @@ $ aloha post --schedule "2026-12-24 09:00" "Merry Christmas!"
 $ aloha post                       # opens $EDITOR, with the thread you reply to below the cut line
 ```
 
-<img src="docs/media/post.gif" alt="Writing a post with a photo and alt text, then seeing it at the top of the feed" width="860">
+<img src="docs/media/post.gif" alt="Posting a photo with alt text, seeing it at the top of the feed, then liking and saving it with @1" width="860">
 
 ### Threads and Activities
 
 <img src="docs/media/thread.png" alt="aloha show printing a post and its replies as an indented tree" width="860">
+
+<img src="docs/media/activities.png" alt="aloha activities listing mentions with their text, and boosts of your posts" width="860">
 
 ```console
 $ aloha activities --unread
@@ -115,6 +117,12 @@ $ aloha api GET /api/v1/timelines/home -f limit=5 --paginate
 $ aloha tui
 ```
 
+<img src="docs/media/tui-thread.png" alt="The full-screen client with the sidebar, My Feed in the middle and the open thread on the right" width="860">
+
+On a wide terminal the thread opens beside the feed; on a narrow one it takes
+its place. Pictures are drawn inline in kitty, Ghostty, iTerm2, WezTerm and
+Sixel terminals, and described by their alt text everywhere else.
+
 | Key | | Key | |
 |---|---|---|---|
 | `j` / `k` | next / previous post | `n` | new post |
@@ -131,7 +139,7 @@ $ aloha tui
 ```console
 $ aloha login cloud.example.com --admin   # moderator scopes; your server asks for your password
 $ aloha mod reports
-$ aloha mod action @spammer@example.net suspend --text "Spam"
+$ aloha mod account action @spammer@example.net suspend --text "Spam"
 $ aloha mod domain-blocks add bad.example --severity suspend
 ```
 

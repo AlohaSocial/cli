@@ -1,0 +1,27 @@
+.TH "ALOHA-MOD-REPORTS" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-mod-reports \- Open reports (--resolved: the ones dealt with)
+.SH SYNOPSIS
+.B aloha mod reports [flags]
+.SH DESCRIPTION
+Open reports (--resolved: the ones dealt with)
+.SH OPTIONS
+.nf
+  -n, --limit int   how many (default 40)
+      --resolved    show resolved reports
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha-mod(1), aloha-mod-reports-assign(1), aloha-mod-reports-reopen(1), aloha-mod-reports-resolve(1), aloha-mod-reports-show(1), aloha-mod-reports-unassign(1)

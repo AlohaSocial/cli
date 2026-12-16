@@ -46,7 +46,7 @@ so this works over SSH. --browser opens a browser on this machine instead.
 where Nextcloud asks for your password.
 
 --nextcloud adds a Nextcloud app password to an Aloha account, for attaching
-from Nextcloud Files, importing events into Calendar and the Assistant.`,
+from your Files, importing events into Calendar and the Assistant.`,
 		Example: `  aloha login cloud.example.com
   aloha login cloud.example.com --browser
   aloha login cloud.example.com --admin
@@ -130,7 +130,11 @@ func (a *App) login(ctx context.Context, server, scopes string, admin, browser, 
 	if info.IsAloha {
 		kind = "Aloha Social"
 	}
-	a.Info("Found %s (%s).", strings.TrimSpace(info.Title), kind)
+	if title := strings.TrimSpace(info.Title); title != "" && !strings.EqualFold(title, kind) {
+		a.Info("Found %s (%s).", title, kind)
+	} else {
+		a.Info("Found %s.", kind)
+	}
 	c, err := api.New(info.APIBase)
 	if err != nil {
 		return nil, err

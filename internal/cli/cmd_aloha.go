@@ -467,7 +467,7 @@ func (a *App) printBackup(r *api.Response) error {
 		state = t.Good.Render("on") + ", " + b.Frequency
 	}
 	a.Printf("Automatic backup: %s\n", state)
-	a.Printf("Folder:           %s %s\n", render.CleanLine(b.Folder), t.Faint.Render(fmt.Sprintf("(in your Nextcloud Files, keeps %d)", b.Keep)))
+	a.Printf("Folder:           %s %s\n", render.CleanLine(b.Folder), t.Faint.Render(fmt.Sprintf("(in your Files, keeps %d)", b.Keep)))
 	when := func(s *string) string {
 		if s == nil || *s == "" {
 			return "never"
@@ -493,7 +493,7 @@ func (a *App) printBackup(r *api.Response) error {
 func newBackupCmd(app *App) *cobra.Command {
 	cmd := alohaOnly(&cobra.Command{
 		Use:   "backup",
-		Short: "Backups of your account into your Nextcloud Files",
+		Short: "Backups of your account into your Files",
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use: "status", Short: "Whether backups are on and when the last one ran", Args: cobra.NoArgs,
@@ -521,7 +521,7 @@ func newBackupCmd(app *App) *cobra.Command {
 				return err
 			}
 			if !app.Flags.JSON {
-				app.Printf("Backup started. It is written to your Nextcloud Files in the background.\n\n")
+				app.Printf("Backup started. It is written to your Files in the background.\n\n")
 			}
 			return app.printBackup(r)
 		},

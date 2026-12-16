@@ -1,0 +1,28 @@
+.TH "ALOHA-MOD" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-mod \- Reports, account actions, domain and IP blocks, trends
+.SH DESCRIPTION
+Moderation through the Mastodon admin API. It needs an account that moderates
+this server (a Nextcloud administrator, or a group the Aloha Social settings
+were delegated to) signed in with the moderation scopes:
+
+  aloha login SERVER --admin
+
+Posts held for review and the Aloha Directory are handled in the web
+administration page (Administration settings › Aloha Social); they are not
+reachable with an app token.
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha(1), aloha-mod-account(1), aloha-mod-accounts(1), aloha-mod-domain-allows(1), aloha-mod-domain-blocks(1), aloha-mod-email-domain-blocks(1), aloha-mod-ip-blocks(1), aloha-mod-reports(1), aloha-mod-trends(1)
