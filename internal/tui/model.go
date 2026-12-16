@@ -122,7 +122,7 @@ type Model struct {
 
 // layout remembers where things were drawn, for mouse clicks.
 type layout struct {
-	sideW, mainX0, mainX1, threadX0 int
+	sideW, mainX0, threadX0 int
 	side                            map[int]int // y → place index
 	main, thread                    map[int]int // y → entry index
 }
