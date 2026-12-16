@@ -115,7 +115,6 @@ func Probe(ctx context.Context, typed string, allowHTTP bool) (*ServerInfo, erro
 	}
 	type result struct {
 		inst *Instance
-		raw  map[string]any
 		err  error
 	}
 	results := make([]result, len(cands))

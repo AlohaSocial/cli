@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Aloha Social contributors
+# SPDX-License-Identifier: MIT
+version = 1
+SPDX-PackageName = "aloha"
+SPDX-PackageSupplier = "Aloha Social contributors"
+SPDX-PackageDownloadLocation = "https://github.com/alohasocial/cli"
+
+[[annotations]]
+path = ["go.mod", "go.sum", "**/testdata/**", "docs/**", "*.md", ".gitignore", "LICENSE", ".github/**", ".goreleaser.yaml", "Makefile", "packaging/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Aloha Social contributors"
+SPDX-License-Identifier = "MIT"

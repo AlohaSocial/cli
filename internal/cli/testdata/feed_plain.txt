@@ -1,0 +1,23 @@
+@1   Aiko Tanaka @aiko · 3h
+     Morning mist on the lake, before anyone else was up. #hiking
+     [photo 1/1: "A misty lake with blue mountains"]
+     https://cloud.example/media/m1.jpg
+     replies 0   boosts 3   likes 12
+
+@2   boost: Tomás Herrera boosted
+     Maya Lindqvist @maya · 1d
+     First frost this morning, and the whole valley turned copper.
+     replies 0   boosts 0   likes 0
+
+@3   Tomás Herrera @tomas@social.example · 2d
+     CW: Phishing example
+     (content hidden; --expand shows it)
+     replies 0   boosts 0   likes 0
+
+@4   Aiko Tanaka @aiko · 3d
+     Tea or coffee?
+       1. ##############......   70%  Tea
+       2. ######..............   30%  Coffee
+       10 votes · closed
+     replies 0   boosts 0   likes 0
+
