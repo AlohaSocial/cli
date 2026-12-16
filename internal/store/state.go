@@ -17,8 +17,11 @@ import (
 
 // Listing remembers what the last listing showed, so `@3` can name its third item.
 type Listing struct {
-	Kind  string    `json:"kind"` // "status" or "account"
-	IDs   []string  `json:"ids"`
+	Kind string   `json:"kind"` // "status" or "account"
+	IDs  []string `json:"ids"`
+	// Kinds, when set, gives the kind of each item (a listing that mixes
+	// posts and accounts, like Activities or search results).
+	Kinds []string  `json:"kinds,omitempty"`
 	Accts []string  `json:"accts,omitempty"`
 	At    time.Time `json:"at"`
 }
@@ -69,7 +72,11 @@ func Ref(stateDir, account, s string) (id, kind string, ok bool, err error) {
 	if n < 1 || n > len(l.IDs) {
 		return "", "", true, fmt.Errorf("@%d is not in the last listing (it had %d items)", n, len(l.IDs))
 	}
-	return l.IDs[n-1], l.Kind, true, nil
+	kind = l.Kind
+	if len(l.Kinds) == len(l.IDs) && l.Kinds[n-1] != "" {
+		kind = l.Kinds[n-1]
+	}
+	return l.IDs[n-1], kind, true, nil
 }
 
 // Draft is a post kept on this machine.
