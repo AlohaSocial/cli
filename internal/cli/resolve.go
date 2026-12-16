@@ -28,7 +28,7 @@ func (a *App) StatusID(ctx context.Context, ref string) (string, error) {
 			return "", &ExitError{Code: ExitUsage, Err: err}
 		}
 		if kind != "status" {
-			return "", usageErr("%s refers to an account in the last listing, not a post", ref)
+			return "", usageErr("%s refers to %s in the last listing, not a post", ref, kindName(kind))
 		}
 		return id, nil
 	}
@@ -61,6 +61,9 @@ func (a *App) AccountID(ctx context.Context, ref string) (*api.Account, error) {
 	if id, kind, ok, err := store.Ref(a.Paths.State, acct.Name, ref); ok {
 		if err != nil {
 			return nil, &ExitError{Code: ExitUsage, Err: err}
+		}
+		if kind != "status" && kind != "account" {
+			return nil, usageErr("%s refers to %s in the last listing, not an account", ref, kindName(kind))
 		}
 		if kind == "status" {
 			var st api.Status
@@ -124,9 +127,10 @@ func (a *App) AccountID(ctx context.Context, ref string) (*api.Account, error) {
 // remember stores a listing so that @N can refer to its items.
 func (a *App) remember(kind string, ids []string) {
 	_, acct, err := a.Client(context.Background())
-	if err != nil || len(ids) == 0 {
+	if err != nil {
 		return
 	}
+	// An empty listing is saved too, so @N cannot reach back to an older one.
 	_ = store.SaveListing(a.Paths.State, acct.Name, store.Listing{Kind: kind, IDs: ids})
 }
 
