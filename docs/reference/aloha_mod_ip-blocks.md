@@ -3,6 +3,10 @@
 
 IP address ranges with sign-up or access limits
 
+```
+aloha mod ip-blocks
+```
+
 ## Global options
 
 ```

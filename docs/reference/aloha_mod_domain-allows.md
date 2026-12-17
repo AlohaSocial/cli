@@ -3,6 +3,10 @@
 
 Servers allowed to federate (allow-list mode)
 
+```
+aloha mod domain-allows
+```
+
 ## Global options
 
 ```

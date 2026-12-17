@@ -3,6 +3,10 @@
 
 Show and change your account settings
 
+```
+aloha settings
+```
+
 ## Global options
 
 ```

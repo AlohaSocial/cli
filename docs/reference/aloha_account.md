@@ -3,6 +3,10 @@
 
 List, switch and remove signed-in accounts
 
+```
+aloha account
+```
+
 Aliases: `accounts`
 
 ## Global options

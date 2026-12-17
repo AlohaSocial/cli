@@ -13,6 +13,10 @@ Posts held for review and the Aloha Directory are handled in the web
 administration page (Administration settings › Aloha Social); they are not
 reachable with an app token.
 
+```
+aloha mod
+```
+
 Aliases: `admin`, `moderation`
 
 ## Global options

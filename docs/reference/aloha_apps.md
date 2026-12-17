@@ -3,6 +3,10 @@
 
 Apps signed in to your account, and signing one out
 
+```
+aloha apps
+```
+
 ## Global options
 
 ```

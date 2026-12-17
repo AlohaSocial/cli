@@ -3,6 +3,10 @@
 
 Servers you limit or block
 
+```
+aloha mod domain-blocks
+```
+
 ## Global options
 
 ```

@@ -37,6 +37,11 @@ jobs:
           git diff --exit-code -- docs/reference docs/man || (echo "Run make docs and commit the result." && exit 1)
       - name: End-to-end test builds
         run: go vet -tags e2e ./e2e
+      - name: Release config
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: check
       - name: govulncheck
         continue-on-error: true
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

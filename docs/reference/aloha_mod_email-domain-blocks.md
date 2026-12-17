@@ -3,6 +3,10 @@
 
 E-mail domains that cannot sign up
 
+```
+aloha mod email-domain-blocks
+```
+
 ## Global options
 
 ```

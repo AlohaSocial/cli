@@ -3,6 +3,10 @@
 
 Keyword filters: hide or warn about posts with certain words
 
+```
+aloha filters
+```
+
 Aliases: `filter`
 
 ## Global options
