@@ -42,6 +42,9 @@ One small binary, no runtime, works over SSH.
 - **It's accessible.** `--plain` gives screen-reader friendly output with no box drawing,
   no colour and no symbols. Alt text is always shown, and a picture without
   any says so.
+- **It's tested against the real thing.** Every command has tests against a
+  fake server, and an end-to-end test runs the real binary against a real
+  Aloha Social server: posting, replying, liking, saving and deleting.
 - **It's made for moderators.** Reports, account actions, domain blocks and trends
   can all be handled from the terminal.
 - **It's Aloha Social all the way.** For you, Photos, Videos, Collections, Statistics,
@@ -105,6 +108,9 @@ $ ALOHA_SERVER=cloud.example.com ALOHA_TOKEN=$TOKEN aloha post "v2.1 is out: $UR
 # Follow everyone in a list of handles
 $ xargs -n1 aloha follow < friends.txt
 
+# Fix a typo: delete a post and post it again with new text
+$ echo "The meetup is on Friday, not Thursday" | aloha delete @1 --redraft --yes
+
 # Anything the API can do, with your sign-in
 $ aloha api GET /api/v1/timelines/home -f limit=5 --paginate
 ```
@@ -153,7 +159,8 @@ $ aloha mod domain-blocks add bad.example --severity suspend
 | Anywhere with Go | `go install github.com/alohasocial/cli/cmd/aloha@latest` |
 
 Every release has binaries for macOS, Linux and Windows on Intel and ARM,
-with checksums, an SBOM and Sigstore signatures.
+with man pages and shell completions (bash, zsh, fish), checksums, an SBOM
+and Sigstore signatures.
 
 > [!NOTE]
 > No release has been tagged yet. Until then, build from source: `go install github.com/alohasocial/cli/cmd/aloha@latest`
@@ -197,6 +204,9 @@ Open the link on any device, check the code and approve it. That's all.
 | 7 | Not offered by this server (an Aloha Social command on another server) |
 | 8 | Network or server error |
 
+A mistyped command or subcommand exits with 2 too, so a typo in a script never
+passes for success.
+
 ## Configuration
 
 | | macOS / Linux | Windows |
@@ -222,6 +232,13 @@ exits with code 7.
 $ git clone https://github.com/alohasocial/cli && cd cli
 $ make build      # → ./aloha
 $ make test
+```
+
+`make e2e` runs the real binary against a server. Use a test account, never
+your own: it posts, replies and deletes as that account and cleans up after itself.
+
+```console
+$ ALOHA_E2E=1 ALOHA_SERVER=social.test ALOHA_TOKEN=$TEST_TOKEN make e2e
 ```
 
 Go 1.26 or newer. See [CONTRIBUTING.md](CONTRIBUTING.md), and

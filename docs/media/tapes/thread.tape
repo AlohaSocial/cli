@@ -12,7 +12,7 @@ Type "aloha profile --posts -n 6 >/dev/null && clear"
 Enter
 Sleep 3s
 Show
-Type "aloha show @3"
+Type "aloha show @4"
 Sleep 300ms
 Enter
 Sleep 3s
