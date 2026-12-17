@@ -521,8 +521,8 @@ func newAccountCmd(app *App) *cobra.Command {
 	return cmd
 }
 
-// openURL opens a URL with the system's handler.
-func openURL(u string) error {
+// openURL opens a URL with the system's handler; tests replace it.
+var openURL = func(u string) error {
 	if os.Getenv("ALOHA_NO_BROWSER") == "1" {
 		return errors.New("disabled")
 	}
