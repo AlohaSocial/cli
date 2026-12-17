@@ -18,7 +18,7 @@ import (
 	"github.com/alohasocial/cli/internal/api/mocktest"
 )
 
-func init() { pollUnit = time.Millisecond }
+func init() { PollUnit = time.Millisecond }
 
 func setup(t *testing.T, opts mocktest.Options) (*mocktest.Server, *api.Client, *api.ServerInfo) {
 	t.Helper()
