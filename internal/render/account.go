@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/alohasocial/cli/internal/api"
 )
 
@@ -164,11 +166,16 @@ func (t *Theme) Notification(n *api.Notification, index int, o StatusOpts) strin
 			}
 			b.WriteString(full)
 		default:
-			txt := HTMLToText(n.Status.Content, false).Body
-			if r := []rune(txt); len(r) > 120 {
-				txt = string(r[:119]) + "…"
+			// one line that fits beside the index column, at most 120 cells
+			txt := strings.Join(strings.Fields(HTMLToText(n.Status.Content, false).Body), " ")
+			limit := t.Width - 5
+			if limit > 120 || limit <= 0 {
+				limit = 120
 			}
-			b.WriteString("     " + t.Muted.Render(strings.ReplaceAll(txt, "\n", " ")) + "\n")
+			if limit < 20 {
+				limit = 20
+			}
+			b.WriteString("     " + t.Muted.Render(ansi.Truncate(txt, limit, "…")) + "\n")
 		}
 	}
 	return b.String()
