@@ -31,8 +31,12 @@ jobs:
           ALOHA_KEYRING: file
       - name: Build
         run: go build -o aloha ./cmd/aloha && ./aloha --help > /dev/null
-      - name: Docs are generated from the command tree
-        run: go run ./cmd/gendocs -md /tmp/ref -man /tmp/man
+      - name: Docs match the command tree
+        run: |
+          go run ./cmd/gendocs -md docs/reference -man docs/man
+          git diff --exit-code -- docs/reference docs/man || (echo "Run make docs and commit the result." && exit 1)
+      - name: End-to-end test builds
+        run: go vet -tags e2e ./e2e
       - name: govulncheck
         continue-on-error: true
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
