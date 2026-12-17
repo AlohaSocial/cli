@@ -8,6 +8,7 @@ before:
   hooks:
     - go mod download
     - go run ./cmd/gendocs -md dist-docs/reference -man dist-docs/man
+    - sh -c 'mkdir -p dist-docs/completions && for s in bash zsh fish; do go run ./cmd/aloha completion $s > dist-docs/completions/aloha.$s; done'
 
 builds:
   - id: aloha
@@ -36,6 +37,9 @@ archives:
       - README.md
       - src: dist-docs/man/*
         dst: man
+        strip_parent: true
+      - src: dist-docs/completions/*
+        dst: completions
         strip_parent: true
 
 checksum:
@@ -82,22 +86,22 @@ nfpms:
       - src: LICENSE
         dst: /usr/share/doc/aloha/LICENSE
 
-brews:
+homebrew_casks:
   - name: aloha
     repository:
       owner: AlohaSocial
       name: homebrew-tap
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-    directory: Formula
+    directory: Casks
     homepage: https://github.com/alohasocial/cli
     description: Aloha Social in your terminal
     license: MIT
-    install: |
-      bin.install "aloha"
-      man1.install Dir["man/*.1"]
-      generate_completions_from_executable(bin/"aloha", "completion")
-    test: |
-      system "#{bin}/aloha", "version"
+    binaries: [aloha]
+    manpages: [man/aloha.1]
+    completions:
+      bash: completions/aloha.bash
+      zsh: completions/aloha.zsh
+      fish: completions/aloha.fish
 
 scoops:
   - name: aloha

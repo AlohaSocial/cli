@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/alohasocial/cli/internal/api"
 	"github.com/alohasocial/cli/internal/api/mocktest"
 )
@@ -178,5 +180,21 @@ func TestNotificationText(t *testing.T) {
 	n.Type = "follow_request"
 	if NotificationText(n) != "Aiko wants to follow you" {
 		t.Error(NotificationText(n))
+	}
+}
+
+func TestNotificationSummaryFitsTheWidth(t *testing.T) {
+	th := NewTheme(&bytes.Buffer{}, false, false, 60)
+	st := &api.Status{Content: "<p>Rose-coloured dawn from the ridge above the lake. Took three tries to be up early enough. #photography #mountains</p>"}
+	n := &api.Notification{Type: "reblog", Account: api.Account{Username: "aiko", Acct: "aiko", DisplayName: "Aiko"}, Status: st}
+	lines := strings.Split(strings.TrimRight(th.Notification(n, 1, StatusOpts{}), "\n"), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("want a head and one summary line, got %d:\n%s", len(lines), strings.Join(lines, "\n"))
+	}
+	if w := ansi.StringWidth(lines[1]); w > 60 {
+		t.Errorf("summary is %d cells wide on a 60-cell terminal: %q", w, lines[1])
+	}
+	if !strings.HasSuffix(lines[1], "…") {
+		t.Errorf("a cut summary ends with an ellipsis: %q", lines[1])
 	}
 }

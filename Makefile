@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/alohasocial/cli/internal/version.Version=$(VERSION) \
            -X github.com/alohasocial/cli/internal/version.Commit=$(shell git rev-parse HEAD 2>/dev/null)
 
-.PHONY: all build install test race golden lint docs snapshot clean
+.PHONY: all build install test race e2e golden lint docs snapshot clean
 
 all: build
 
@@ -20,6 +20,11 @@ test:
 
 race:
 	ALOHA_KEYRING=file go test -race -count=1 ./...
+
+# Runs the real binary against a test account on a real server; see e2e/e2e_test.go.
+# ALOHA_E2E=1 ALOHA_SERVER=https://social.test ALOHA_TOKEN=… make e2e
+e2e:
+	go test -tags e2e -count=1 -v ./e2e
 
 # Rewrite golden files after an intended change in output.
 golden:

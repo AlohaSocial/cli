@@ -7,10 +7,12 @@
 package mocktest
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -50,6 +52,104 @@ type Server struct {
 	Posts        []map[string]any
 	Favourited   map[string]bool
 	Revoked      []string
+	// Calls holds every request with its decoded parameters, oldest first.
+	Calls []Call
+
+	stubs map[string]stub
+}
+
+// Call is one request the fake received.
+type Call struct {
+	Method string
+	Path   string
+	Query  url.Values
+	Form   url.Values     // urlencoded or multipart form fields
+	JSON   map[string]any // a JSON object body
+	Files  []string       // names of uploaded multipart files
+}
+
+type stub struct {
+	status int
+	body   any
+}
+
+// Stub makes the fake answer method and path with status and body (encoded
+// as JSON), after checking the access token for /api/ paths. A path ending
+// in "*" matches every path with that prefix. A later stub for the same
+// route replaces the earlier one.
+func (s *Server) Stub(method, path string, status int, body any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stubs[method+" "+path] = stub{status, body}
+}
+
+func (s *Server) stubFor(method, path string) (stub, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st, ok := s.stubs[method+" "+path]; ok {
+		return st, true
+	}
+	best, found := "", stub{}
+	for k, st := range s.stubs {
+		if strings.HasSuffix(k, "*") && strings.HasPrefix(method+" "+path, strings.TrimSuffix(k, "*")) && len(k) > len(best) {
+			best, found = k, st
+		}
+	}
+	return found, best != ""
+}
+
+// Last is the most recent call to method and path, or nil.
+func (s *Server) Last(method, path string) *Call {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := len(s.Calls) - 1; i >= 0; i-- {
+		if s.Calls[i].Method == method && s.Calls[i].Path == path {
+			c := s.Calls[i]
+			return &c
+		}
+	}
+	return nil
+}
+
+// CallsTo counts the calls to method and path.
+func (s *Server) CallsTo(method, path string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, c := range s.Calls {
+		if c.Method == method && c.Path == path {
+			n++
+		}
+	}
+	return n
+}
+
+// record decodes the request's parameters and leaves the body readable.
+func (s *Server) record(r *http.Request) {
+	c := Call{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query()}
+	raw, _ := io.ReadAll(r.Body)
+	_ = r.Body.Close()
+	ct := r.Header.Get("Content-Type")
+	switch {
+	case strings.HasPrefix(ct, "application/json"):
+		_ = json.Unmarshal(raw, &c.JSON)
+	case strings.HasPrefix(ct, "multipart/form-data"):
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		if err := r.ParseMultipartForm(32 << 20); err == nil {
+			c.Form = url.Values(r.MultipartForm.Value)
+			for _, fhs := range r.MultipartForm.File {
+				for _, fh := range fhs {
+					c.Files = append(c.Files, fh.Filename)
+				}
+			}
+		}
+	case strings.HasPrefix(ct, "application/x-www-form-urlencoded"):
+		c.Form, _ = url.ParseQuery(string(raw))
+	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	s.mu.Lock()
+	s.Calls = append(s.Calls, c)
+	s.mu.Unlock()
 }
 
 // New starts a fake server; it is closed when the test ends.
@@ -62,6 +162,7 @@ func New(t testing.TB, opts Options) *Server {
 		challenges: map[string]string{},
 		codes:      map[string]string{},
 		Favourited: map[string]bool{},
+		stubs:      map[string]stub{},
 	}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.handle))
 	t.Cleanup(s.Close)
@@ -97,7 +198,15 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.Requests = append(s.Requests, r.Method+" "+r.URL.Path)
 	s.mu.Unlock()
+	s.record(r)
 	p := r.URL.Path
+	if st, ok := s.stubFor(r.Method, p); ok {
+		if strings.HasPrefix(p, "/api/") && !s.authorized(w, r) {
+			return
+		}
+		writeJSON(w, st.status, st.body)
+		return
+	}
 	switch {
 	case p == "/api/v2/instance":
 		s.instance(w)

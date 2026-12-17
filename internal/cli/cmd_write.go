@@ -226,7 +226,7 @@ func newReplyCmd(app *App) *cobra.Command {
 					if err != nil {
 						return err
 					}
-					text = []string{string(b)}
+					text = []string{strings.TrimRight(string(b), "\n")}
 				}
 				body := strings.Join(text, " ")
 				if !strings.HasPrefix(body, "@") {
@@ -676,6 +676,17 @@ func newDeleteCmd(app *App) *cobra.Command {
 			if r := []rune(preview); len(r) > 60 {
 				preview = string(r[:59]) + "…"
 			}
+			// Without a terminal there is no editor to redraft in: text on
+			// stdin replaces the post's text, and with none the deleted text
+			// is posted again. Read it before deleting, so nothing is lost.
+			var piped string
+			if redraft && !app.InIsTTY() {
+				b, err := io.ReadAll(app.In)
+				if err != nil {
+					return err
+				}
+				piped = strings.TrimRight(string(b), "\n")
+			}
 			if err := app.confirm(fmt.Sprintf("Delete your post %q?", strings.ReplaceAll(preview, "\n", " "))); err != nil {
 				return err
 			}
@@ -697,6 +708,12 @@ func newDeleteCmd(app *App) *cobra.Command {
 			}
 			for _, m := range gone.MediaAttachments {
 				in.MediaIDs = append(in.MediaIDs, string(m.ID))
+			}
+			if !app.InIsTTY() {
+				if strings.TrimSpace(piped) != "" {
+					in.Text = piped
+				}
+				app.In = strings.NewReader(in.Text)
 			}
 			return app.composeAndPost(ctx, in, nil, false)
 		},

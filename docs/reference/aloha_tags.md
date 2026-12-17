@@ -3,6 +3,10 @@
 
 Hashtags you follow (read one with `aloha feed tag TAG`)
 
+```
+aloha tags
+```
+
 Aliases: `hashtags`
 
 ## Global options

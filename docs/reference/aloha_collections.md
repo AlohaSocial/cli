@@ -3,6 +3,10 @@
 
 Collections: your own posts gathered under a title
 
+```
+aloha collections
+```
+
 Aliases: `collection`
 
 ## Global options

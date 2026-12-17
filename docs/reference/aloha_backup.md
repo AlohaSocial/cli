@@ -3,6 +3,10 @@
 
 Backups of your account into your Files
 
+```
+aloha backup
+```
+
 ## Global options
 
 ```

@@ -3,6 +3,10 @@
 
 Make and manage lists of accounts (read one with `aloha feed list NAME`)
 
+```
+aloha lists
+```
+
 Aliases: `list`
 
 ## Global options
