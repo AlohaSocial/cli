@@ -226,7 +226,7 @@ func newReplyCmd(app *App) *cobra.Command {
 					if err != nil {
 						return err
 					}
-					text = []string{string(b)}
+					text = []string{strings.TrimRight(string(b), "\n")}
 				}
 				body := strings.Join(text, " ")
 				if !strings.HasPrefix(body, "@") {
