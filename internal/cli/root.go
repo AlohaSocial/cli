@@ -101,6 +101,7 @@ the last listing you printed (for example ` + "`aloha like @3`" + `).`,
 		c.GroupID = f.group
 		root.AddCommand(c)
 	}
+	guardGroups(root)
 	root.SetCompletionCommandGroupID(GroupTools)
 	root.SetHelpCommandGroupID(GroupTools)
 	hideForServer(app, root)
@@ -130,8 +131,36 @@ func hideForServer(app *App, root *cobra.Command) {
 	walk(root)
 }
 
+const groupKey = "group"
+
+// guardGroups gives every command that only groups subcommands an action:
+// its help when run bare, and a usage error (exit 2) for an unknown
+// subcommand. Cobra would print the help and exit 0 for a typo, so a script
+// could not tell `aloha lists crate x` failed.
+func guardGroups(c *cobra.Command) {
+	for _, s := range c.Commands() {
+		if s.HasSubCommands() && s.Run == nil && s.RunE == nil {
+			if s.Annotations == nil {
+				s.Annotations = map[string]string{}
+			}
+			s.Annotations[groupKey] = "true"
+			s.Args = cobra.ArbitraryArgs
+			s.RunE = func(cmd *cobra.Command, args []string) error {
+				if len(args) > 0 {
+					return usageErr("unknown command %q for %q; see `%s --help`", args[0], cmd.CommandPath(), cmd.CommandPath())
+				}
+				return cmd.Help()
+			}
+		}
+		guardGroups(s)
+	}
+}
+
 // prepare runs before every command.
 func (a *App) prepare(cmd *cobra.Command) error {
+	if cmd.Annotations[groupKey] == "true" {
+		return nil
+	}
 	for c := cmd; c != nil; c = c.Parent() {
 		if c.Annotations[alohaOnlyKey] == "true" {
 			if err := a.requireAloha(cmd.Context(), c.Name()); err != nil {
