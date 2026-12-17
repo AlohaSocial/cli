@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/alohasocial/cli/internal/api"
+	"github.com/alohasocial/cli/internal/auth"
 	"github.com/alohasocial/cli/internal/store"
 )
 
@@ -54,7 +55,8 @@ func ExitCode(err error) int {
 	if errors.As(err, &ee) {
 		return ee.Code
 	}
-	if errors.Is(err, store.ErrNotSignedIn) || errors.Is(err, api.ErrNoNextcloud) {
+	if errors.Is(err, store.ErrNotSignedIn) || errors.Is(err, api.ErrNoNextcloud) ||
+		errors.Is(err, auth.ErrDenied) || errors.Is(err, auth.ErrExpired) {
 		return ExitAuth
 	}
 	var ae *api.Error
