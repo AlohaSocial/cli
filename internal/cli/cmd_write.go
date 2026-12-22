@@ -215,7 +215,8 @@ func newReplyCmd(app *App) *cobra.Command {
 			prefix := mentionPrefix(sh, acct.Acct, all)
 			text := args[1:]
 			if pf.in.Visibility == "" {
-				pf.in.Visibility = sh.Visibility
+				// never a larger audience than the writer's own default
+				pf.in.Visibility = api.StricterVisibility(sh.Visibility, c.DefaultVisibility(ctx))
 			}
 			if pf.in.SpoilerText == "" {
 				pf.in.SpoilerText = sh.SpoilerText
@@ -267,7 +268,7 @@ func mentionPrefix(st *api.Status, self string, all bool) string {
 
 // composeAndPost gets the text (args, stdin or editor) and posts it.
 func (a *App) composeAndPost(ctx context.Context, in *PostInput, args []string, asDraft bool) error {
-	c, acct, err := a.Client(ctx)
+	_, acct, err := a.Client(ctx)
 	if err != nil {
 		return err
 	}
@@ -296,14 +297,44 @@ func (a *App) composeAndPost(ctx context.Context, in *PostInput, args []string, 
 			return nil
 		}
 		in.Text = text
+		return a.keepingText(in, acct, a.publish(ctx, in, asDraft))
 	}
-	if in.InReplyTo != "" && !looksNumericOrPlain(in.InReplyTo) {
-		id, err := a.StatusID(ctx, in.InReplyTo)
-		if err != nil {
-			return err
-		}
-		in.InReplyTo = id
-	} else if strings.HasPrefix(in.InReplyTo, "@") {
+	return a.publish(ctx, in, asDraft)
+}
+
+// keepingText saves what was written in the editor as a draft when err says
+// that it could not be posted: nobody should have to write a post twice.
+func (a *App) keepingText(in *PostInput, acct *store.Account, err error) error {
+	if err == nil || strings.TrimSpace(in.Text) == "" {
+		return err
+	}
+	d := newDraft(acct.Name, in)
+	if serr := store.SaveDraft(a.Paths.State, d); serr != nil {
+		// the last resort: put the text where it can be copied from
+		fmt.Fprintf(a.Err, "Your text could not be kept as a draft (%v). Here it is:\n\n%s\n\n", serr, render.Clean(in.Text))
+		return err
+	}
+	fmt.Fprintf(a.Err, "Your text is kept as draft %s. Try again with `aloha drafts post %s`, or change it with `aloha drafts edit %s`.\n", d.ID, d.ID, d.ID)
+	return err
+}
+
+// keepEdit saves the new text of an edit that the server did not take.
+func (a *App) keepEdit(text, id string, acct *store.Account) {
+	d := newDraft(acct.Name, &PostInput{Text: text})
+	if err := store.SaveDraft(a.Paths.State, d); err != nil {
+		fmt.Fprintf(a.Err, "Your text could not be kept as a draft (%v). Here it is:\n\n%s\n\n", err, render.Clean(text))
+		return
+	}
+	fmt.Fprintf(a.Err, "Post %s is unchanged. Your new text is kept as draft %s (see `aloha drafts list`).\n", id, d.ID)
+}
+
+// publish posts, schedules or (asDraft) stores a complete post.
+func (a *App) publish(ctx context.Context, in *PostInput, asDraft bool) error {
+	c, acct, err := a.Client(ctx)
+	if err != nil {
+		return err
+	}
+	if in.InReplyTo != "" && (!looksNumericOrPlain(in.InReplyTo) || strings.HasPrefix(in.InReplyTo, "@")) {
 		id, err := a.StatusID(ctx, in.InReplyTo)
 		if err != nil {
 			return err
@@ -318,8 +349,7 @@ func (a *App) composeAndPost(ctx context.Context, in *PostInput, args []string, 
 		in.Quote = id
 	}
 	if asDraft {
-		d := &store.Draft{Account: acct.Name, Text: in.Text, SpoilerText: in.SpoilerText, Visibility: in.Visibility,
-			InReplyToID: in.InReplyTo, QuoteID: in.Quote, Media: absPaths(in.Media), Alt: in.Alt, Language: in.Language, Sensitive: in.Sensitive}
+		d := newDraft(acct.Name, in)
 		if err := store.SaveDraft(a.Paths.State, d); err != nil {
 			return err
 		}
@@ -336,6 +366,11 @@ func (a *App) composeAndPost(ctx context.Context, in *PostInput, args []string, 
 	if err != nil {
 		return err
 	}
+	return a.printPosted(raw, st, sched)
+}
+
+// printPosted reports a new or scheduled post.
+func (a *App) printPosted(raw json.RawMessage, st *api.Status, sched *api.ScheduledStatus) error {
 	if a.Flags.JSON {
 		return a.PrintJSON(raw)
 	}
@@ -647,10 +682,12 @@ func newEditCmd(app *App) *cobra.Command {
 			if _, err := c.Get(ctx, "/api/v1/statuses/"+url.PathEscape(id)+"/source", nil, &src); err != nil {
 				return err
 			}
-			body := map[string]any{}
-			if cmd.Flags().Changed("text") {
-				body["status"] = text
-			} else {
+			change := api.Edit{KeepsRest: acct.Info.IsAloha}
+			written := false
+			switch {
+			case cmd.Flags().Changed("text"):
+				change.Text = &text
+			default:
 				newText, err := app.Editor(src.Text, scissors+"\n# Editing your post on "+acct.Name+". Save and quit to update it.\n", "edit.md")
 				if err != nil {
 					return err
@@ -659,13 +696,23 @@ func newEditCmd(app *App) *cobra.Command {
 					app.Info("No change.")
 					return nil
 				}
-				body["status"] = newText
+				change.Text = &newText
+				written = true
 			}
 			if setCW {
-				body["spoiler_text"] = cw
+				change.SpoilerText = &cw
 			}
-			r, err := c.Send(ctx, http.MethodPut, "/api/v1/statuses/"+url.PathEscape(id), body, nil)
+			r, _, err := c.EditStatus(ctx, id, change)
+			if errors.Is(err, api.ErrPollReopens) {
+				if err = app.confirm("The poll of this post has ended, and " + acct.Info.Domain + " opens it again for five minutes when the post is edited. Edit anyway?"); err == nil {
+					change.ReopenPoll = true
+					r, _, err = c.EditStatus(ctx, id, change)
+				}
+			}
 			if err != nil {
+				if written {
+					app.keepEdit(*change.Text, id, acct)
+				}
 				return err
 			}
 			if app.Flags.JSON {
@@ -690,7 +737,7 @@ func newDeleteCmd(app *App) *cobra.Command {
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			c, _, err := app.Client(ctx)
+			c, acct, err := app.Client(ctx)
 			if err != nil {
 				return err
 			}
@@ -720,9 +767,41 @@ func newDeleteCmd(app *App) *cobra.Command {
 			if err := app.confirm(fmt.Sprintf("Delete your post %q?", strings.ReplaceAll(preview, "\n", " "))); err != nil {
 				return err
 			}
+			in := redraftInput(&st)
+			if redraft {
+				var src struct {
+					Text string `json:"text"`
+				}
+				if _, err := c.Get(ctx, "/api/v1/statuses/"+url.PathEscape(id)+"/source", nil, &src); err == nil {
+					in.Text = src.Text
+				}
+				if app.InIsTTY() {
+					// Write first, delete afterwards: closing the editor must
+					// never cost the post that is already there.
+					old := in.Text
+					if old == "" {
+						old = render.HTMLToText(st.Content, false).Body
+					}
+					in.Text = old
+					text, err := app.editInEditor(ctx, in, acct)
+					if err != nil {
+						return err
+					}
+					if strings.TrimSpace(text) == "" || strings.TrimSpace(text) == strings.TrimSpace(old) {
+						app.Info("Nothing changed; your post is still there.")
+						return nil
+					}
+					in.Text = text
+				} else if strings.TrimSpace(piped) != "" {
+					in.Text = piped
+				}
+			}
 			var gone api.Status
 			r, err := c.Send(ctx, http.MethodDelete, "/api/v1/statuses/"+url.PathEscape(id), nil, &gone)
 			if err != nil {
+				if redraft {
+					return app.keepingText(in, acct, err)
+				}
 				return err
 			}
 			if !redraft {
@@ -732,24 +811,47 @@ func newDeleteCmd(app *App) *cobra.Command {
 				app.Printf("Deleted.\n")
 				return nil
 			}
-			in := &PostInput{Text: gone.Text, SpoilerText: gone.SpoilerText, Visibility: gone.Visibility, InReplyTo: string(gone.InReplyToID)}
 			if in.Text == "" {
-				in.Text = render.HTMLToText(gone.Content, false).Body
+				in.Text = gone.Text
 			}
-			for _, m := range gone.MediaAttachments {
-				in.MediaIDs = append(in.MediaIDs, string(m.ID))
-			}
-			if !app.InIsTTY() {
-				if strings.TrimSpace(piped) != "" {
-					in.Text = piped
+			if len(in.MediaIDs) == 0 {
+				for _, m := range gone.MediaAttachments {
+					in.MediaIDs = append(in.MediaIDs, string(m.ID))
 				}
-				app.In = strings.NewReader(in.Text)
 			}
-			return app.composeAndPost(ctx, in, nil, false)
+			if in.Text == "" {
+				in.Text = render.HTMLToText(st.Content, false).Body
+			}
+			return app.keepingText(in, acct, app.publish(ctx, in, false))
 		},
 	}
 	cmd.Flags().BoolVar(&redraft, "redraft", false, "open the deleted text in your editor to post it again")
 	return cmd
+}
+
+// redraftInput carries over everything of a post but its text.
+func redraftInput(st *api.Status) *PostInput {
+	in := &PostInput{SpoilerText: st.SpoilerText, Visibility: st.Visibility, InReplyTo: string(st.InReplyToID),
+		Language: st.Language, Sensitive: st.Sensitive}
+	for _, m := range st.MediaAttachments {
+		in.MediaIDs = append(in.MediaIDs, string(m.ID))
+	}
+	if st.Quote != nil && st.Quote.Status != nil {
+		in.Quote = string(st.Quote.Status.ID)
+	}
+	if p := st.Poll; p != nil {
+		for _, o := range p.Options {
+			in.PollOptions = append(in.PollOptions, o.Title)
+		}
+		in.PollMulti = p.Multiple
+		in.PollExpires = 24 * time.Hour
+		if p.ExpiresAt != nil { // as long as it ran the first time
+			if d := p.ExpiresAt.Sub(st.CreatedAt).Round(time.Minute); d >= 5*time.Minute {
+				in.PollExpires = d
+			}
+		}
+	}
+	return in
 }
 
 type postAction struct {

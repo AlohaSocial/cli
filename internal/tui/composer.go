@@ -32,20 +32,23 @@ func audienceLabel(v string) string {
 
 // composer is the new-post / reply / edit form.
 type composer struct {
-	text       textarea.Model
-	cw         textinput.Model
-	attach     textinput.Model
-	field      int // 0 text, 1 content warning, 2 attachment path
-	showCW     bool
-	visibility string
-	media      []string
-	replyTo    string
-	quote      string
-	editID     string
-	context    string // "Replying to …", "Quoting …", "Editing your post"
-	max        int
-	sending    bool
-	err        string
+	text        textarea.Model
+	cw          textinput.Model
+	attach      textinput.Model
+	field       int // 0 text, 1 content warning, 2 attachment path
+	showCW      bool
+	visibility  string
+	media       []string
+	replyTo     string
+	quote       string
+	editID      string
+	context     string // "Replying to …", "Quoting …", "Editing your post"
+	max         int
+	sending     bool
+	err         string
+	clean       string // what the form held when it opened
+	audienceSet bool   // the writer chose the audience
+	leaving     bool   // Esc was pressed once with unsent text
 }
 
 func newComposer(max int) *composer {
@@ -121,13 +124,35 @@ func (c *composer) request() PostRequest {
 	return r
 }
 
+func (c *composer) state() string {
+	return strings.Join(append([]string{strings.TrimSpace(c.text.Value()), c.cw.Value()}, c.media...), "\x00")
+}
+
+// markClean remembers the form as it is, so that only real changes are asked about.
+func (c *composer) markClean() { c.clean = c.state() }
+
+// mayLeave says whether the composer can close without losing anything. The
+// first time there is unsent text it says so; the second time it agrees.
+func (c *composer) mayLeave(key string) bool {
+	if c.leaving || c.state() == c.clean {
+		return true
+	}
+	c.leaving = true
+	c.err = "This is not sent yet: " + key + " again throws it away, ctrl+s sends it."
+	return false
+}
+
 // update handles a key in the composer. It returns done=true when the
 // composer should close (cancelled), and send=true to publish.
 func (c *composer) update(msg tea.Msg) (cmd tea.Cmd, send, cancel, editor bool) {
 	if k, ok := msg.(tea.KeyMsg); ok {
+		if k.String() == "esc" {
+			return nil, false, c.mayLeave("esc"), false
+		}
+		if c.leaving {
+			c.leaving, c.err = false, ""
+		}
 		switch k.String() {
-		case "esc":
-			return nil, false, true, false
 		case "ctrl+s", "alt+enter":
 			return nil, true, false, false
 		case "ctrl+e":
@@ -144,6 +169,7 @@ func (c *composer) update(msg tea.Msg) (cmd tea.Cmd, send, cancel, editor bool) 
 			if c.editID != "" {
 				return nil, false, false, false
 			}
+			c.audienceSet = true
 			for i, a := range audiences {
 				if a == c.visibility {
 					c.visibility = audiences[(i+1)%len(audiences)]

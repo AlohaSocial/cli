@@ -72,6 +72,7 @@ type (
 		err      error
 	}
 	extrasMsg struct {
+		visibility string // the viewer's default audience
 		lists      []api.List
 		tags       []api.Tag
 		moderation bool
@@ -252,6 +253,9 @@ func reportEntries(r *api.AdminReport) []entry {
 func loadExtras(c *api.Client, admin bool) tea.Cmd {
 	return func() tea.Msg {
 		var m extrasMsg
+		ctx, cancel := reqCtx()
+		defer cancel()
+		m.visibility = c.DefaultVisibility(ctx)
 		_, _ = getPage(c, "/api/v1/lists", nil, &m.lists)
 		_, _ = getPage(c, "/api/v1/followed_tags", url.Values{"limit": {"20"}}, &m.tags)
 		if admin {
@@ -340,16 +344,18 @@ func loadSource(c *api.Client, id string) tea.Cmd {
 	}
 }
 
-func editStatus(c *api.Client, id, text, cw string) tea.Cmd {
+func editStatus(c *api.Client, id, text, cw string, keepsRest bool) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := reqCtx()
 		defer cancel()
-		var st api.Status
-		_, err := c.Send(ctx, http.MethodPut, "/api/v1/statuses/"+url.PathEscape(id), map[string]any{"status": text, "spoiler_text": cw}, &st)
+		_, st, err := c.EditStatus(ctx, id, api.Edit{Text: &text, SpoilerText: &cw, KeepsRest: keepsRest})
+		if errors.Is(err, api.ErrPollReopens) {
+			err = errors.New("the poll has ended, and this server would open it again; to edit anyway, use `aloha edit " + id + "`")
+		}
 		if err != nil {
 			return postedMsg{err: err}
 		}
-		return postedMsg{st: &st}
+		return postedMsg{st: st}
 	}
 }
 

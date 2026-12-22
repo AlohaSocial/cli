@@ -228,8 +228,8 @@ func TestRWEdit(t *testing.T) {
 	if put == nil || put.JSON["status"] != "First frost!" {
 		t.Fatalf("PUT %+v", put)
 	}
-	if _, ok := put.JSON["spoiler_text"]; ok {
-		t.Error("spoiler_text sent without --cw")
+	if v := put.JSON["spoiler_text"]; v != "" {
+		t.Errorf("spoiler_text %v without --cw; it should stay as it was", v)
 	}
 	e.rwOK("", "edit", "104", "--text", "x", "--cw", "")
 	if v, ok := e.srv.Last("PUT", "/api/v1/statuses/104").JSON["spoiler_text"]; !ok || v != "" {

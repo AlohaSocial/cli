@@ -428,3 +428,40 @@ func TestModerationPlace(t *testing.T) {
 		t.Fatal("Enter should open the report")
 	}
 }
+
+// TestComposerAsksBeforeThrowingTextAway: one stray Esc or ctrl+c must not
+// lose a post.
+func TestComposerAsksBeforeThrowingTextAway(t *testing.T) {
+	m := newTestModel(t, 100, 30, false)
+	send(t, m, key("n"))
+	send(t, m, key("esc"))
+	if m.composer != nil {
+		t.Fatal("an empty composer should close at once")
+	}
+	for _, leave := range []tea.KeyMsg{key("esc"), {Type: tea.KeyCtrlC}} {
+		send(t, m, key("n"))
+		send(t, m, key("H"))
+		_, cmd := m.Update(leave)
+		if m.composer == nil || cmd != nil || !strings.Contains(m.composer.err, "not sent yet") {
+			t.Fatalf("%s closed the composer with unsent text", leave)
+		}
+		send(t, m, key("i")) // goes on writing: the next Esc asks again
+		send(t, m, leave)
+		if m.composer == nil {
+			t.Fatalf("%s: should ask again after more typing", leave)
+		}
+		send(t, m, key("esc"))
+		if m.composer != nil {
+			t.Fatal("the second time should close it")
+		}
+	}
+}
+
+func TestReplyInheritsTheStricterAudience(t *testing.T) {
+	m := newTestModel(t, 100, 30, false)
+	m.visibility = "private"
+	send(t, m, key("r"))
+	if m.composer == nil || m.composer.visibility != "private" {
+		t.Fatalf("composer %+v", m.composer)
+	}
+}

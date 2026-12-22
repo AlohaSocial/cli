@@ -61,6 +61,8 @@ type App struct {
 	clientErr  error
 
 	theme *render.Theme
+
+	inTTY bool // tests: treat stdin as a terminal
 }
 
 // NewApp makes an App writing to the process's stdio.
@@ -86,6 +88,9 @@ func (a *App) OutIsTTY() bool { return isTTY(a.Out) }
 
 // InIsTTY says whether stdin is a terminal.
 func (a *App) InIsTTY() bool {
+	if a.inTTY {
+		return true
+	}
 	if f, ok := a.In.(*os.File); ok {
 		return term.IsTerminal(int(f.Fd()))
 	}

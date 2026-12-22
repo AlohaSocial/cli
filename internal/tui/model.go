@@ -100,8 +100,10 @@ type Model struct {
 
 	unread   int
 	expanded map[api.ID]bool
-	cache    map[string][]string
-	cacheW   int
+	// visibility is the viewer's default audience, "" while unknown.
+	visibility string
+	cache      map[string][]string
+	cacheW     int
 
 	composer    *composer
 	prompt      textinput.Model
@@ -444,6 +446,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, m.startLive()
 	case extrasMsg:
+		m.visibility = msg.visibility
+		if c := m.composer; c != nil && c.replyTo != "" && !c.audienceSet {
+			c.visibility = api.StricterVisibility(c.visibility, m.visibility)
+		}
 		var extra []Place
 		for _, l := range msg.lists {
 			extra = append(extra, listPlace(l))
@@ -525,6 +531,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			c.showCW = true
 			c.cw.SetValue(msg.cw)
 		}
+		c.markClean()
 		m.composer = c
 		m.mode = modeCompose
 		return m, nil
@@ -587,6 +594,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.placeViews = map[string]*listView{}
 		m.cache = map[string][]string{}
 		m.unread = 0
+		m.visibility = ""
 		m.mode = modeNormal
 		m.openPlace(0)
 		return m, tea.Batch(m.Init(), m.setToast("Now using "+m.acct.Name, false))
@@ -700,7 +708,7 @@ func (m *Model) startCompose(kind string, st *api.Status) {
 			self = m.acct.Acct
 		}
 		c.replyTo = string(sh.ID)
-		c.visibility = sh.Visibility
+		c.visibility = api.StricterVisibility(sh.Visibility, m.visibility)
 		if sh.SpoilerText != "" {
 			c.showCW = true
 			c.cw.SetValue(sh.SpoilerText)
@@ -712,6 +720,7 @@ func (m *Model) startCompose(kind string, st *api.Status) {
 		c.quote = string(sh.ID)
 		c.context = fmt.Sprintf("Quoting %s: %s", render.CleanLine(sh.Account.Name()), excerpt(sh, 80))
 	}
+	c.markClean()
 	m.composer = c
 	m.mode = modeCompose
 }
@@ -736,7 +745,7 @@ func (m *Model) send() tea.Cmd {
 		if c.showCW {
 			cw = c.cw.Value()
 		}
-		return editStatus(m.client, c.editID, c.text.Value(), cw)
+		return editStatus(m.client, c.editID, c.text.Value(), cw, m.acct != nil && m.acct.Info.IsAloha)
 	}
 	req := c.request()
 	client := m.client
