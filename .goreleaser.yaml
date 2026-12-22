@@ -88,6 +88,9 @@ nfpms:
 
 homebrew_casks:
   - name: aloha
+    # Needs the token, and signed binaries: macOS refuses to start an unsigned
+    # program that a cask has downloaded. "auto" leaves out pre-releases.
+    skip_upload: '{{ if and (isEnvSet "TAP_GITHUB_TOKEN") (isEnvSet "MACOS_SIGN_P12") }}auto{{ else }}true{{ end }}'
     repository:
       owner: AlohaSocial
       name: homebrew-tap
@@ -105,6 +108,7 @@ homebrew_casks:
 
 scoops:
   - name: aloha
+    skip_upload: '{{ if isEnvSet "TAP_GITHUB_TOKEN" }}auto{{ else }}true{{ end }}'
     repository:
       owner: AlohaSocial
       name: scoop-bucket
@@ -115,6 +119,7 @@ scoops:
 
 winget:
   - name: aloha
+    skip_upload: '{{ if isEnvSet "TAP_GITHUB_TOKEN" }}auto{{ else }}true{{ end }}'
     publisher: AlohaSocial
     package_identifier: AlohaSocial.CLI
     short_description: Aloha Social in your terminal

@@ -13,12 +13,14 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest   # macOS signing and notarization need a Mac runner
+    # GoReleaser signs and notarizes the macOS binaries itself; that needs no Mac.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - uses: sigstore/cosign-installer@v3
@@ -27,7 +29,7 @@ jobs:
         run: go test -count=1 ./...
         env:
           ALOHA_KEYRING: file
-      - uses: goreleaser/goreleaser-action@v6
+      - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: "~> v2"
@@ -35,6 +37,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # A token that may push to AlohaSocial/homebrew-tap, scoop-bucket and the winget fork.
+          # Without it the packages are left out; see docs/RELEASING.md.
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           # macOS signing and notarization; skipped while these are not set.
           MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
