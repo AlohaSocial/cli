@@ -27,8 +27,9 @@ type entry struct {
 	tag     *api.Tag
 	account *api.Account
 	report  *api.AdminReport
-	depth   int  // indentation in a thread
-	focus   bool // the post a thread was opened on
+	depth   int    // indentation in a thread
+	focus   bool   // the post a thread was opened on
+	filter  string // the context the viewer's filters apply in
 }
 
 // post is the post an entry is about, if any.
@@ -152,18 +153,28 @@ func loadPlace(c *api.Client, viewID int, p Place, next string) tea.Cmd {
 		msg := loadedMsg{viewID: viewID, appendTo: next != ""}
 		switch p.Kind {
 		case PlaceFeed:
-			var sts []api.Status
-			msg.next, msg.err = getPage(c, path, q, &sts)
-			for i := range sts {
-				if p.Filter == nil || p.Filter(&sts[i]) {
-					msg.entries = append(msg.entries, entry{status: &sts[i]})
+			// a page can be filtered away completely: look a little further
+			for page := 0; page < 5; page++ {
+				var sts []api.Status
+				msg.next, msg.err = getPage(c, path, q, &sts)
+				for i := range sts {
+					if (p.Filter == nil || p.Filter(&sts[i])) && !sts[i].HiddenIn(p.FilterContext()) {
+						msg.entries = append(msg.entries, entry{status: &sts[i], filter: p.FilterContext()})
+					}
 				}
+				if msg.err != nil || len(msg.entries) > 0 || len(sts) == 0 || msg.next == "" {
+					break
+				}
+				path, q = msg.next, nil
 			}
 		case PlaceActivities:
 			var ns []api.Notification
 			msg.next, msg.err = getPage(c, path, q, &ns)
 			for i := range ns {
-				msg.entries = append(msg.entries, entry{notif: &ns[i]})
+				if ns[i].Status.HiddenIn(p.FilterContext()) {
+					continue
+				}
+				msg.entries = append(msg.entries, entry{notif: &ns[i], filter: p.FilterContext()})
 			}
 		case PlaceMessages:
 			var cs []api.Conversation
@@ -223,7 +234,10 @@ func loadThread(c *api.Client, viewID int, id string) tea.Cmd {
 			return msg
 		}
 		for i := range tc.Ancestors {
-			msg.entries = append(msg.entries, entry{status: &tc.Ancestors[i]})
+			if tc.Ancestors[i].HiddenIn(api.FilterThread) {
+				continue
+			}
+			msg.entries = append(msg.entries, entry{status: &tc.Ancestors[i], filter: api.FilterThread})
 		}
 		msg.entries = append(msg.entries, entry{status: &st, focus: true})
 		depth := map[api.ID]int{st.Shown().ID: 0}
@@ -235,7 +249,10 @@ func loadThread(c *api.Client, viewID int, id string) tea.Cmd {
 			if dd > 6 {
 				dd = 6
 			}
-			msg.entries = append(msg.entries, entry{status: d, depth: dd})
+			if d.HiddenIn(api.FilterThread) {
+				continue
+			}
+			msg.entries = append(msg.entries, entry{status: d, depth: dd, filter: api.FilterThread})
 		}
 		return msg
 	}

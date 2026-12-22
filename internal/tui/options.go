@@ -107,6 +107,12 @@ func (p PollLive) Watch(ctx context.Context, c *api.Client, pl Place, newestID s
 			}
 			sts = keep
 		}
-		return LiveMsg{PlaceKey: pl.Key(), Statuses: sts, Err: err}
+		shown := sts[:0]
+		for i := range sts {
+			if !sts[i].HiddenIn(pl.FilterContext()) {
+				shown = append(shown, sts[i])
+			}
+		}
+		return LiveMsg{PlaceKey: pl.Key(), Statuses: shown, Err: err}
 	}
 }

@@ -41,6 +41,24 @@ func (p Place) Key() string {
 	return p.Title + "|" + p.Path + "?" + p.Query.Encode()
 }
 
+// FilterContext is where the viewer's filters apply in this place; "" where
+// none do (search, Discover, moderation).
+func (p Place) FilterContext() string {
+	switch {
+	case p.Kind == PlaceActivities:
+		return api.FilterNotifications
+	case p.Kind == PlaceMessages:
+		return api.FilterThread
+	case p.Kind != PlaceFeed:
+		return ""
+	case strings.HasPrefix(p.Path, "/api/v1/accounts/"):
+		return api.FilterAccount
+	case p.Path == "/api/v1/timelines/home", p.Path == "/api/v1/timelines/interests", strings.HasPrefix(p.Path, "/api/v1/timelines/list/"):
+		return api.FilterHome
+	}
+	return api.FilterPublic
+}
+
 // Live says whether new posts arrive in this place.
 func (p Place) Live() bool { return p.Kind == PlaceFeed }
 

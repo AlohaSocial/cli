@@ -141,7 +141,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 			if !lo.all && len(items) > lo.limit {
 				items, raws = items[:lo.limit], raws[:lo.limit]
 			}
-			return app.printStatuses("Collection · "+col.Title, items, raws, "", "")
+			return app.printStatuses("Collection · "+col.Title, items, raws, "", "", "")
 		},
 	}
 	show.Flags().IntVarP(&lo.limit, "limit", "n", 40, "how many posts to show")
@@ -437,7 +437,7 @@ func newMemoriesCmd(app *App) *cobra.Command {
 				app.Info("Nothing from this day in earlier years.")
 				return nil
 			}
-			return app.printStatuses("On this day · "+time.Now().Format("January 2"), items, raws, "", "")
+			return app.printStatuses("On this day · "+time.Now().Format("January 2"), items, raws, "", "", "")
 		},
 	})
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alohasocial/cli/internal/api"
 	"github.com/alohasocial/cli/internal/render"
 	"github.com/alohasocial/cli/internal/stream"
 )
@@ -57,6 +58,13 @@ every 30 seconds. With --json every event is one line of JSON (NDJSON):
 			if !app.Flags.JSON {
 				app.Info("%s", t.Heading.Render("Watching "+title)+t.Faint.Render(" · Ctrl-C to stop"))
 			}
+			filter := api.FilterPublic
+			switch src.Kind {
+			case stream.Home, stream.List:
+				filter = api.FilterHome
+			case stream.Notifications:
+				filter = api.FilterNotifications
+			}
 			for ev := range events {
 				if app.Flags.JSON {
 					if _, err := app.Out.Write(append(ev.NDJSON(), '\n')); err != nil {
@@ -64,17 +72,20 @@ every 30 seconds. With --json every event is one line of JSON (NDJSON):
 					}
 					continue
 				}
+				if !app.Flags.Expand && (ev.Status.HiddenIn(filter) || ev.Notification != nil && ev.Notification.Status.HiddenIn(filter)) {
+					continue
+				}
 				switch {
 				case ev.Event == "error":
 					app.Warn("%s", Explain(ev.Err))
 				case ev.Status != nil:
-					o := render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images}
+					o := render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images, Filter: filter}
 					if ev.Event == "status.update" {
 						app.Printf("%s\n", t.Faint.Render("     (edited)"))
 					}
 					app.Printf("%s\n", t.Status(ev.Status, o))
 				case ev.Notification != nil:
-					app.Printf("%s\n", t.Notification(ev.Notification, 0, render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images}))
+					app.Printf("%s\n", t.Notification(ev.Notification, 0, render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images, Filter: filter}))
 				case ev.Event == "delete":
 					// a post vanished; nothing on screen to take back
 				}

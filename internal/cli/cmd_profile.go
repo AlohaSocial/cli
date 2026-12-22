@@ -103,7 +103,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return app.printStatuses(title, page.Items, page.Raw, page.Next, "profile "+ref)
+				return app.printStatuses(title, page.Items, page.Raw, page.Next, "profile "+ref, api.FilterAccount)
 			case tagged:
 				if !acct.Info.IsAloha {
 					return errUnsupported("The Tagged tab")
@@ -112,7 +112,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return app.printStatuses(ac.Name()+" · Tagged", page.Items, page.Raw, page.Next, "profile "+ref+" --tagged")
+				return app.printStatuses(ac.Name()+" · Tagged", page.Items, page.Raw, page.Next, "profile "+ref+" --tagged", api.FilterAccount)
 			case collections:
 				if !acct.Info.IsAloha {
 					return errUnsupported("Collections")
@@ -333,7 +333,7 @@ func newOwnStatusListCmd(app *App, use string, aliases []string, short, path, ti
 			if err != nil {
 				return err
 			}
-			return app.printStatuses(title, page.Items, page.Raw, page.Next, use)
+			return app.printStatuses(title, page.Items, page.Raw, page.Next, use, "")
 		},
 	}
 	lo.add(cmd)

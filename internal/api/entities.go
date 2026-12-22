@@ -186,36 +186,37 @@ type Card struct {
 
 // Status is a post.
 type Status struct {
-	ID                 ID           `json:"id"`
-	URI                string       `json:"uri"`
-	URL                string       `json:"url"`
-	CreatedAt          time.Time    `json:"created_at"`
-	EditedAt           *time.Time   `json:"edited_at"`
-	Account            Account      `json:"account"`
-	Content            string       `json:"content"`
-	Text               string       `json:"text"`
-	Visibility         string       `json:"visibility"`
-	Sensitive          bool         `json:"sensitive"`
-	SpoilerText        string       `json:"spoiler_text"`
-	MediaAttachments   []Attachment `json:"media_attachments"`
-	Mentions           []Mention    `json:"mentions"`
-	Tags               []Tag        `json:"tags"`
-	Emojis             []Emoji      `json:"emojis"`
-	ReblogsCount       Int64        `json:"reblogs_count"`
-	FavouritesCount    Int64        `json:"favourites_count"`
-	RepliesCount       Int64        `json:"replies_count"`
-	InReplyToID        ID           `json:"in_reply_to_id"`
-	InReplyToAccountID ID           `json:"in_reply_to_account_id"`
-	Reblog             *Status      `json:"reblog"`
-	Quote              *QuoteRef    `json:"quote"`
-	Poll               *Poll        `json:"poll"`
-	Card               *Card        `json:"card"`
-	Language           string       `json:"language"`
-	Favourited         bool         `json:"favourited"`
-	Reblogged          bool         `json:"reblogged"`
-	Muted              bool         `json:"muted"`
-	Bookmarked         bool         `json:"bookmarked"`
-	Pinned             bool         `json:"pinned"`
+	ID                 ID             `json:"id"`
+	URI                string         `json:"uri"`
+	URL                string         `json:"url"`
+	CreatedAt          time.Time      `json:"created_at"`
+	EditedAt           *time.Time     `json:"edited_at"`
+	Account            Account        `json:"account"`
+	Content            string         `json:"content"`
+	Text               string         `json:"text"`
+	Visibility         string         `json:"visibility"`
+	Sensitive          bool           `json:"sensitive"`
+	SpoilerText        string         `json:"spoiler_text"`
+	MediaAttachments   []Attachment   `json:"media_attachments"`
+	Mentions           []Mention      `json:"mentions"`
+	Tags               []Tag          `json:"tags"`
+	Emojis             []Emoji        `json:"emojis"`
+	ReblogsCount       Int64          `json:"reblogs_count"`
+	FavouritesCount    Int64          `json:"favourites_count"`
+	RepliesCount       Int64          `json:"replies_count"`
+	InReplyToID        ID             `json:"in_reply_to_id"`
+	InReplyToAccountID ID             `json:"in_reply_to_account_id"`
+	Reblog             *Status        `json:"reblog"`
+	Quote              *QuoteRef      `json:"quote"`
+	Poll               *Poll          `json:"poll"`
+	Card               *Card          `json:"card"`
+	Language           string         `json:"language"`
+	Favourited         bool           `json:"favourited"`
+	Reblogged          bool           `json:"reblogged"`
+	Muted              bool           `json:"muted"`
+	Bookmarked         bool           `json:"bookmarked"`
+	Pinned             bool           `json:"pinned"`
+	Filtered           []FilterResult `json:"filtered"`
 	Application        *struct {
 		Name string `json:"name"`
 	} `json:"application"`
@@ -259,6 +260,65 @@ func (s *Status) Shown() *Status {
 		return s.Reblog
 	}
 	return s
+}
+
+// FilterResult is one of the viewer's filters that matched a post. The server
+// finds the match; hiding or warning is left to the client.
+type FilterResult struct {
+	Filter Filter `json:"filter"`
+}
+
+// Contexts a filter can apply to, as Mastodon names them.
+const (
+	FilterHome          = "home"
+	FilterNotifications = "notifications"
+	FilterPublic        = "public"
+	FilterThread        = "thread"
+	FilterAccount       = "account"
+)
+
+// Filter actions, from mild to strict.
+const (
+	FilterActionBlur = "blur" // hide the media only
+	FilterActionWarn = "warn"
+	FilterActionHide = "hide"
+)
+
+// FilteredIn is the strictest filter action that applies to the post in a
+// context, and the title of its filter; "" when nothing applies. Servers list
+// every match and leave the context to the client.
+func (s *Status) FilteredIn(context string) (action, title string) {
+	if s == nil || context == "" {
+		return "", ""
+	}
+	rank := map[string]int{"": 0, FilterActionBlur: 1, FilterActionWarn: 2, FilterActionHide: 3}
+	results := s.Filtered
+	if s.Reblog != nil {
+		results = append(append([]FilterResult{}, results...), s.Reblog.Filtered...)
+	}
+	for _, r := range results {
+		applies := len(r.Filter.Context) == 0
+		for _, c := range r.Filter.Context {
+			applies = applies || c == context
+		}
+		if !applies {
+			continue
+		}
+		a := r.Filter.FilterAction
+		if rank[a] == 0 {
+			a = FilterActionWarn // an action newer than this client: show less, not more
+		}
+		if rank[a] > rank[action] {
+			action, title = a, r.Filter.Title
+		}
+	}
+	return action, title
+}
+
+// HiddenIn says whether a filter hides the post completely in a context.
+func (s *Status) HiddenIn(context string) bool {
+	action, _ := s.FilteredIn(context)
+	return action == FilterActionHide
 }
 
 // Context is a thread around one post.

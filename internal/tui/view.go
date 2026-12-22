@@ -280,13 +280,13 @@ func (m *Model) entryLines(e entry, w int) []string {
 	var s string
 	switch {
 	case e.status != nil:
-		o := render.StatusOpts{Expand: m.expanded[e.status.Shown().ID], Indent: e.depth * 2, NoMediaLinks: true}
+		o := render.StatusOpts{Expand: m.expanded[e.status.Shown().ID], Indent: e.depth * 2, NoMediaLinks: true, Filter: e.filter}
 		if e.focus {
 			o.Footnotes = true
 		}
 		s = th.Status(e.status, o)
 	case e.notif != nil:
-		o := render.StatusOpts{NoMediaLinks: true}
+		o := render.StatusOpts{NoMediaLinks: true, Filter: e.filter}
 		if e.notif.Status != nil {
 			o.Expand = m.expanded[e.notif.Status.Shown().ID]
 		}

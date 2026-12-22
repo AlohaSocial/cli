@@ -439,7 +439,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err == nil && len(msg.Statuses) > 0 && v.place != nil && msg.PlaceKey == v.place.Key() {
 			var fresh []entry
 			for i := range msg.Statuses {
-				fresh = append(fresh, entry{status: &msg.Statuses[i]})
+				fresh = append(fresh, entry{status: &msg.Statuses[i], filter: v.place.FilterContext()})
 			}
 			fresh = dedupe(append(append([]entry{}, v.pending...), v.entries...), fresh)
 			v.pending = append(fresh, v.pending...)

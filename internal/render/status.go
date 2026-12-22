@@ -29,6 +29,9 @@ type StatusOpts struct {
 	NoReplyLine bool
 	// NoMediaLinks leaves out the address under each attachment (the TUI opens media with v).
 	NoMediaLinks bool
+	// Filter is the context the viewer's filters are applied in ("home",
+	// "public", …); "" applies none.
+	Filter string
 }
 
 // Status draws one post as a block of lines ending in a newline.
@@ -84,6 +87,12 @@ func (t *Theme) Status(st *api.Status, o StatusOpts) string {
 		b.WriteString(body + t.Faint.Render(t.Sym("↳ ", "")+"reply"+who) + "\n")
 	}
 
+	action, filter := st.FilteredIn(o.Filter)
+	if (action == api.FilterActionWarn || action == api.FilterActionHide) && !o.Expand {
+		b.WriteString(t.wrap(t.Faint.Render("(filtered: "+CleanLine(filter)+"; --expand shows it)"), width, body))
+		return b.String()
+	}
+
 	text := HTMLToText(shown.Content, o.Footnotes)
 	content := text.Body
 	if shown.SpoilerText != "" {
@@ -103,7 +112,7 @@ func (t *Theme) Status(st *api.Status, o StatusOpts) string {
 	}
 	if (shown.SpoilerText == "" || o.Expand) && len(shown.MediaAttachments) > 0 {
 		for i, a := range shown.MediaAttachments {
-			b.WriteString(t.attachment(a, i+1, len(shown.MediaAttachments), shown.Sensitive && !o.Expand, width, body, o.Images, !o.NoMediaLinks))
+			b.WriteString(t.attachment(a, i+1, len(shown.MediaAttachments), (shown.Sensitive || action == api.FilterActionBlur) && !o.Expand, width, body, o.Images, !o.NoMediaLinks))
 		}
 	}
 	if shown.Quote != nil && shown.Quote.Status != nil {
