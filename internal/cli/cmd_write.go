@@ -458,17 +458,19 @@ func (a *App) SendPost(ctx context.Context, c *api.Client, in *PostInput) (json.
 	return r.Body, &st, nil, nil
 }
 
+// How long and how often to ask for an upload the server is still working on.
+var (
+	mediaWait = 10 * time.Minute
+	mediaPoll = time.Second
+)
+
 // UploadMedia uploads one file and waits until the server has processed it.
 func UploadMedia(ctx context.Context, c *api.Client, path, alt string) (*api.Attachment, error) {
-	data, err := os.ReadFile(path)
+	part, err := filePart("file", path)
 	if err != nil {
 		return nil, err
 	}
-	ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
-	if ct == "" {
-		ct = http.DetectContentType(data)
-	}
-	mp := &api.Multipart{Files: []api.FilePart{{Field: "file", Name: filepath.Base(path), ContentType: ct, Data: data}}}
+	mp := &api.Multipart{Files: []api.FilePart{part}}
 	if alt != "" {
 		mp.Fields = append(mp.Fields, [2]string{"description", alt})
 	}
@@ -484,11 +486,15 @@ func UploadMedia(ctx context.Context, c *api.Client, path, alt string) (*api.Att
 		return nil, err
 	}
 	// 202: still processing; poll until it has a URL.
-	for i := 0; m.URL == "" && i < 60; i++ {
+	deadline := time.Now().Add(mediaWait)
+	for m.URL == "" {
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("the server is still processing it after %s; try again later", mediaWait)
+		}
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-time.After(time.Second):
+		case <-time.After(mediaPoll):
 		}
 		rr, err := c.Get(ctx, "/api/v1/media/"+url.PathEscape(string(m.ID)), nil, &m)
 		if err != nil {
@@ -499,6 +505,30 @@ func UploadMedia(ctx context.Context, c *api.Client, path, alt string) (*api.Att
 		}
 	}
 	return &m, nil
+}
+
+// filePart describes a local file for an upload; it is read while it is sent.
+func filePart(field, path string) (api.FilePart, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return api.FilePart{}, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return api.FilePart{}, err
+	}
+	if !st.Mode().IsRegular() {
+		return api.FilePart{}, fmt.Errorf("%s is not a file", path)
+	}
+	ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
+	if ct == "" {
+		head := make([]byte, 512)
+		n, _ := io.ReadFull(f, head)
+		ct = http.DetectContentType(head[:n])
+	}
+	return api.FilePart{Field: field, Name: filepath.Base(path), ContentType: ct, Size: st.Size(),
+		Open: func() (io.ReadCloser, error) { return os.Open(path) }}, nil
 }
 
 func randomHex(n int) string {

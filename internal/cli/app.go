@@ -182,7 +182,8 @@ func (a *App) Client(ctx context.Context) (*api.Client, *store.Account, error) {
 }
 
 func (a *App) httpClient() *http.Client {
-	return &http.Client{Timeout: 90 * time.Second}
+	// no Timeout: it would count a whole upload. api.Client.Idle ends requests that stand still.
+	return &http.Client{}
 }
 
 func (a *App) debugWriter() io.Writer {
@@ -257,7 +258,7 @@ func (a *App) accountName() string {
 type staticAuth string
 
 func (s staticAuth) Authorization(context.Context) (string, error) { return string(s), nil }
-func (s staticAuth) Refresh(context.Context) (bool, error)         { return false, nil }
+func (s staticAuth) Refresh(context.Context, string) (bool, error) { return false, nil }
 
 // tokenSource hands out the stored access token and renews it under a lock
 // shared by every aloha process: refresh tokens rotate, and presenting a
@@ -290,7 +291,7 @@ func (t *tokenSource) Authorization(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if sec.Expired() && sec.RefreshToken != "" {
-		if _, err := t.Refresh(ctx); err != nil {
+		if _, err := t.Refresh(ctx, "Bearer "+sec.AccessToken); err != nil {
 			return "", err
 		}
 		t.mu.Lock()
@@ -300,12 +301,14 @@ func (t *tokenSource) Authorization(ctx context.Context) (string, error) {
 	return "Bearer " + sec.AccessToken, nil
 }
 
-func (t *tokenSource) Refresh(ctx context.Context) (bool, error) {
+func (t *tokenSource) Refresh(ctx context.Context, refused string) (bool, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	used := ""
-	if t.sec != nil {
-		used = t.sec.AccessToken
+	used := strings.TrimPrefix(refused, "Bearer ")
+	if t.sec != nil && t.sec.AccessToken != used && !t.sec.Expired() {
+		// A request beside this one renewed it while we waited. Renewing once
+		// more would end the token that request is about to use.
+		return true, nil
 	}
 	lctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()

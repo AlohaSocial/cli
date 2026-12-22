@@ -208,7 +208,7 @@ func TestConcurrentRefreshUsesOneRefreshToken(t *testing.T) {
 		wg.Add(1)
 		go func(i int, ts *tokenSource) {
 			defer wg.Done()
-			_, errs[i] = ts.Refresh(context.Background())
+			_, errs[i] = ts.Refresh(context.Background(), "Bearer access-1")
 		}(i, ts)
 	}
 	wg.Wait()

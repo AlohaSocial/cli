@@ -6,11 +6,8 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"mime"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -222,15 +219,11 @@ func newProfileEditCmd(app *App) *cobra.Command {
 				if path == "" {
 					continue
 				}
-				data, err := os.ReadFile(path)
+				part, err := filePart(field, path)
 				if err != nil {
 					return err
 				}
-				ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
-				if ct == "" {
-					ct = http.DetectContentType(data)
-				}
-				mp.Files = append(mp.Files, api.FilePart{Field: field, Name: filepath.Base(path), ContentType: ct, Data: data})
+				mp.Files = append(mp.Files, part)
 			}
 			if (removeAvatar || removeHeader) && !acct.Info.IsAloha {
 				return errUnsupported("Removing the picture or banner")

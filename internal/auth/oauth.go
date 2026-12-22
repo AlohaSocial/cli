@@ -164,6 +164,13 @@ func PollDevice(ctx context.Context, c *api.Client, info *api.ServerInfo, app *A
 			}
 			return &t, nil
 		}
+		if passing(err) && ctx.Err() == nil {
+			// RFC 8628 §3.5: ask less often after a connection problem
+			if interval < 30*PollUnit {
+				interval += 5 * PollUnit
+			}
+			continue
+		}
 		var apiErr *api.Error
 		if !errors.As(err, &apiErr) {
 			return nil, err
@@ -180,6 +187,17 @@ func PollDevice(ctx context.Context, c *api.Client, info *api.ServerInfo, app *A
 			return nil, err
 		}
 	}
+}
+
+// passing says whether err is a hiccup of the network or the server, which
+// must not end a sign-in the person is just approving on their phone.
+func passing(err error) bool {
+	var ne *api.NetworkError
+	if errors.As(err, &ne) {
+		return true
+	}
+	var ae *api.Error
+	return errors.As(err, &ae) && (ae.Status >= 500 || ae.Status == http.StatusTooManyRequests)
 }
 
 // Browser is the authorization-code flow with PKCE and a loopback redirect.

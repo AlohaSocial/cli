@@ -231,7 +231,7 @@ func TestStreamURL(t *testing.T) {
 type staticAuth string
 
 func (s staticAuth) Authorization(context.Context) (string, error) { return string(s), nil }
-func (s staticAuth) Refresh(context.Context) (bool, error)         { return false, nil }
+func (s staticAuth) Refresh(context.Context, string) (bool, error) { return false, nil }
 
 // A server that answers since_id with old entries (as boosts can come back)
 // must not make them reappear.

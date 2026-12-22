@@ -741,12 +741,12 @@ func (m *Model) send() tea.Cmd {
 	req := c.request()
 	client := m.client
 	post := m.opts.Post
+	ctx := m.ctx
 	return func() tea.Msg {
 		if post == nil {
 			return postedMsg{err: errors.New("posting is not available")}
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
+		// no time limit: an upload that stands still ends by itself
 		st, err := post(ctx, client, req)
 		return postedMsg{st: st, err: err}
 	}

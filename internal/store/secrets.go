@@ -82,6 +82,12 @@ func (s *Secrets) useFile() bool {
 // Get loads the secret of one account.
 func (s *Secrets) Get(account string) (*Secret, error) {
 	if !s.useFile() {
+		// Put clears the file when the keyring takes the secret. If it is still
+		// there, the keyring refused the last write and holds an older one,
+		// whose refresh token is spent.
+		if all, err := s.readFile(); err == nil && all[account] != nil {
+			return all[account], nil
+		}
 		v, err := keyring.Get(keyringService, account)
 		if err == nil {
 			var sec Secret
@@ -93,7 +99,6 @@ func (s *Secrets) Get(account string) (*Secret, error) {
 		if !errors.Is(err, keyring.ErrNotFound) {
 			return nil, err
 		}
-		// fall through: it may have been stored in the file before a keyring existed
 	}
 	all, err := s.readFile()
 	if err != nil {
