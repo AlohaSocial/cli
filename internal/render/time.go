@@ -11,10 +11,24 @@ import (
 // Now is replaced in tests.
 var Now = time.Now
 
+// Absolute makes Ago print clock times and dates (time_format = "absolute").
+var Absolute bool
+
 // Ago is a short relative time: "now", "42s", "5m", "3h", "2d", then a date.
+// With Absolute it is the local time instead: "14:05", "Jan 2 14:05".
 func Ago(t time.Time) string {
 	if t.IsZero() {
 		return ""
+	}
+	if Absolute {
+		l, now := t.Local(), Now().Local()
+		switch {
+		case l.Format(time.DateOnly) == now.Format(time.DateOnly):
+			return l.Format("15:04")
+		case l.Year() == now.Year():
+			return l.Format("Jan 2 15:04")
+		}
+		return l.Format("Jan 2, 2006 15:04")
 	}
 	d := Now().Sub(t)
 	switch {
@@ -32,6 +46,15 @@ func Ago(t time.Time) string {
 		return t.Local().Format("Jan 2")
 	}
 	return t.Local().Format("Jan 2, 2006")
+}
+
+// AgoWords is Ago for the middle of a sentence: "5m ago", but "Jan 2".
+func AgoWords(t time.Time) string {
+	s := Ago(t)
+	if s == "" || s == "now" || Absolute || Now().Sub(t) >= 7*24*time.Hour {
+		return s
+	}
+	return s + " ago"
 }
 
 // Until is a short time to come: "in 5m", "in 2d".

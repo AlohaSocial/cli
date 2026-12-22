@@ -629,7 +629,7 @@ func newAppsCmd(app *App) *cobra.Command {
 			for _, ap := range apps {
 				used := "never used"
 				if !ap.LastUsedAt.IsZero() {
-					used = "used " + render.Ago(ap.LastUsedAt.Time) + " ago"
+					used = "used " + render.AgoWords(ap.LastUsedAt.Time)
 					if render.Ago(ap.LastUsedAt.Time) == "now" {
 						used = "in use now"
 					}

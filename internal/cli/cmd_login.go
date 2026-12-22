@@ -47,7 +47,12 @@ so this works over SSH. --browser opens a browser on this machine instead.
 where Nextcloud asks for your password.
 
 --nextcloud adds a Nextcloud app password to an Aloha account, for attaching
-from your Files, importing events into Calendar and the Assistant.`,
+from your Files.
+
+A server without the sign-in by code (Aloha Social 0.24 and older) uses a browser
+on this machine. Over SSH, forward a port for the answer: connect with
+` + "`" + `ssh -L 8765:127.0.0.1:8765 HOST` + "`" + `, run ` + "`" + `aloha login SERVER --browser --port 8765` + "`" + `
+there and open the address it prints on your own computer.`,
 		Example: `  aloha login cloud.example.com
   aloha login cloud.example.com --browser
   aloha login cloud.example.com --admin
@@ -89,7 +94,7 @@ from your Files, importing events into Calendar and the Assistant.`,
 				return app.loginNextcloud(ctx, acct, noQR)
 			}
 			if acct.Info.IsAloha && app.InIsTTY() && app.OutIsTTY() && !app.Flags.Quiet {
-				fmt.Fprint(app.Err, "\nAlso sign in to Nextcloud, for Files, Calendar and the Assistant? [y/N] ")
+				fmt.Fprint(app.Err, "\nAlso sign in to Nextcloud, for attaching from your Files? [y/N] ")
 				line, _ := bufio.NewReader(app.In).ReadString('\n')
 				if a := strings.ToLower(strings.TrimSpace(line)); a == "y" || a == "yes" {
 					return app.loginNextcloud(ctx, acct, noQR)
@@ -102,7 +107,7 @@ from your Files, importing events into Calendar and the Assistant.`,
 	f := cmd.Flags()
 	f.BoolVar(&browser, "browser", false, "sign in with a browser on this machine")
 	f.BoolVar(&admin, "admin", false, "also ask for the moderation scopes (browser only)")
-	f.BoolVar(&nextcloud, "nextcloud", false, "add a Nextcloud app password (Files, Calendar, Assistant)")
+	f.BoolVar(&nextcloud, "nextcloud", false, "add a Nextcloud app password, for attaching from your Files")
 	f.BoolVar(&noQR, "no-qr", false, "do not draw a QR code for the sign-in link")
 	f.StringVar(&scopes, "scopes", "", "OAuth scopes to ask for (default \""+defaultScopes+"\")")
 	f.IntVar(&port, "port", 0, "loopback port for --browser (default: any free port)")
@@ -164,6 +169,9 @@ func (a *App) login(ctx context.Context, server, scopes string, admin, browser, 
 				a.Info("If it did not, open this address:\n\n  %s\n", u)
 			} else {
 				a.Info("\nOpen this address in a browser on this machine and approve the sign-in:\n\n  %s\n", u)
+			}
+			if os.Getenv("SSH_CONNECTION") != "" && port == 0 {
+				a.Info("You are connected over SSH: the answer has to reach this machine. If your browser runs\nelsewhere, stop here and see `aloha login --help` for how to forward a port.\n")
 			}
 			a.Info("Waiting for approval …")
 		}}

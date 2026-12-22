@@ -321,8 +321,8 @@ commands when stdin is not a TTY).
   CLI command, e.g. `:follow @anna`), `Q` quit.
 - **Composer**: in-TUI editor with a character count against the server's limit,
   audience picker, CW and attachments; `Ctrl-E` switches to `$EDITOR`.
-- **Live**: the streaming connection keeps the current timeline and the
-  Activities count fresh. New posts are queued behind a "N new posts" line, so the
+- **Live**: the current timeline and the Activities count are checked once a
+  minute (over the streaming connection later). New posts are queued behind a "N new posts" line, so the
   view does not jump.
 - **Moderator view**: when the account is a moderator, a "Moderation" place lists
   the open reports, with the actions from §7.
