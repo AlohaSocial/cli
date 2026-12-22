@@ -92,6 +92,12 @@ type Draft struct {
 	Alt         []string  `json:"alt,omitempty"`
 	Language    string    `json:"language,omitempty"`
 	Sensitive   bool      `json:"sensitive,omitempty"`
+	FromFiles   []string  `json:"from_files,omitempty"` // paths in the Nextcloud Files
+	MediaIDs    []string  `json:"media_ids,omitempty"`  // already on the server
+	PollOptions []string  `json:"poll_options,omitempty"`
+	PollSeconds int       `json:"poll_seconds,omitempty"`
+	PollMulti   bool      `json:"poll_multiple,omitempty"`
+	ScheduleAt  time.Time `json:"schedule_at,omitzero"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 

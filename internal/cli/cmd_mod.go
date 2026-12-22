@@ -168,7 +168,7 @@ func newModReportsCmd(app *App) *cobra.Command {
 				app.Printf("\n%s", t.Wrap(t.Muted.Render("“"+cm+"”"), t.Width-5, "     "))
 			}
 			if rp.AssignedAccount != nil {
-				app.Printf("     %s\n", t.Faint.Render("assigned to @"+rp.AssignedAccount.Account.Acct))
+				app.Printf("     %s\n", t.Faint.Render("assigned to @"+render.CleanLine(rp.AssignedAccount.Account.Acct)))
 			}
 			ids := []string{}
 			for i := range rp.Statuses {
@@ -176,7 +176,7 @@ func newModReportsCmd(app *App) *cobra.Command {
 				ids = append(ids, string(rp.Statuses[i].ID))
 			}
 			app.remember("status", ids)
-			app.Info("\n%s", t.Faint.Render(fmt.Sprintf("Act: aloha mod account action @%s warn|silence|suspend --report %s  ·  aloha mod reports resolve %s", rp.TargetAccount.Account.Acct, rp.ID, rp.ID)))
+			app.Info("\n%s", t.Faint.Render(fmt.Sprintf("Act: aloha mod account action @%s warn|silence|suspend --report %s  ·  aloha mod reports resolve %s", render.CleanLine(rp.TargetAccount.Account.Acct), rp.ID, rp.ID)))
 			return nil
 		},
 	}
@@ -209,7 +209,7 @@ func reportLine(t *render.Theme, rp *api.AdminReport) string {
 	}
 	return fmt.Sprintf("%s  %s %s %s %s\n", t.Bold.Render("#"+string(rp.ID)), state,
 		t.Accent.Render("@"+render.CleanLine(rp.TargetAccount.Account.Acct)),
-		t.Muted.Render(fmt.Sprintf("· %s · by @%s · %d posts", cat, render.CleanLine(rp.Account.Account.Acct), len(rp.Statuses))),
+		t.Muted.Render(fmt.Sprintf("· %s · by @%s · %d posts", render.CleanLine(cat), render.CleanLine(rp.Account.Account.Acct), len(rp.Statuses))),
 		t.Faint.Render("· "+render.Ago(rp.CreatedAt)))
 }
 
@@ -334,7 +334,7 @@ func newModAccountCmd(app *App) *cobra.Command {
 				return err
 			}
 			if typ != "none" {
-				if err := app.confirm(fmt.Sprintf("%s @%s?", strings.ToUpper(args[1][:1])+args[1][1:], ac.Acct)); err != nil {
+				if err := app.confirm(fmt.Sprintf("%s @%s?", strings.ToUpper(args[1][:1])+args[1][1:], render.CleanLine(ac.Acct))); err != nil {
 					return err
 				}
 			}
@@ -346,7 +346,7 @@ func newModAccountCmd(app *App) *cobra.Command {
 				body["report_id"] = report
 			}
 			return app.modDo(cmd, http.MethodPost, "/api/v1/admin/accounts/"+url.PathEscape(string(ac.ID))+"/action", body,
-				fmt.Sprintf("Done: %s @%s.", args[1], ac.Acct))
+				fmt.Sprintf("Done: %s @%s.", args[1], render.CleanLine(ac.Acct)))
 		},
 	}
 	action.Flags().StringVar(&text, "text", "", "the message for the account")
@@ -371,10 +371,10 @@ func newModAccountCmd(app *App) *cobra.Command {
 				path := "/api/v1/admin/accounts/" + url.PathEscape(string(ac.ID))
 				if op.path != "" {
 					path += "/" + op.path
-				} else if err := app.confirm(fmt.Sprintf("Delete all data of @%s? This cannot be undone.", ac.Acct)); err != nil {
+				} else if err := app.confirm(fmt.Sprintf("Delete all data of @%s? This cannot be undone.", render.CleanLine(ac.Acct))); err != nil {
 					return err
 				}
-				return app.modDo(cmd, op.method, path, nil, fmt.Sprintf("%s @%s.", op.done, ac.Acct))
+				return app.modDo(cmd, op.method, path, nil, fmt.Sprintf("%s @%s.", op.done, render.CleanLine(ac.Acct)))
 			},
 		})
 	}
@@ -421,7 +421,7 @@ func newModTrendsCmd(app *App) *cobra.Command {
 			}
 			for _, raw := range raws {
 				var m map[string]any
-				_ = json.Unmarshal(raw, &m)
+				_ = api.Unmarshal(raw, &m)
 				id := idString(m["id"])
 				req := ""
 				if b, ok := m["requires_review"].(bool); ok && b {
@@ -433,7 +433,7 @@ func newModTrendsCmd(app *App) *cobra.Command {
 				switch kind {
 				case "tags":
 					var tg api.Tag
-					_ = json.Unmarshal(raw, &tg)
+					_ = api.Unmarshal(raw, &tg)
 					app.Printf("%s %s%s%s\n", t.Faint.Render(fmt.Sprintf("%-6s", id)), t.Tag.Render("#"+render.CleanLine(tg.Name)), t.Faint.Render(tagUse(&tg)), req)
 				case "links":
 					title, _ := m["title"].(string)
@@ -441,7 +441,7 @@ func newModTrendsCmd(app *App) *cobra.Command {
 					app.Printf("%s %s %s%s\n", t.Faint.Render(fmt.Sprintf("%-6s", id)), render.CleanLine(title), t.Faint.Render("("+render.Host(u)+")"), req)
 				default:
 					var st api.Status
-					_ = json.Unmarshal(raw, &st)
+					_ = api.Unmarshal(raw, &st)
 					app.Printf("%s @%s %s%s\n", t.Faint.Render(fmt.Sprintf("%-6s", id)), render.CleanLine(st.Account.Acct), excerpt(&st, 60), req)
 				}
 			}

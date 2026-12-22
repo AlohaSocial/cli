@@ -117,7 +117,7 @@ func (r *refresher) Authorization(context.Context) (string, error) {
 	return "Bearer " + r.token.Load().(string), nil
 }
 
-func (r *refresher) Refresh(context.Context) (bool, error) {
+func (r *refresher) Refresh(context.Context, string) (bool, error) {
 	atomic.AddInt32(&r.refreshes, 1)
 	if r.newToken == "" {
 		return false, nil

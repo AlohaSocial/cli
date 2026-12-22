@@ -11,6 +11,7 @@ aloha drafts post DRAFT [flags]
 
 ```
       --keep   keep the draft after posting
+      --now    post it now, even if the draft has a time to be published
 ```
 
 ## Global options

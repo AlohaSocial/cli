@@ -6,11 +6,8 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"mime"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -106,7 +103,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return app.printStatuses(title, page.Items, page.Raw, page.Next, "profile "+ref)
+				return app.printStatuses(title, page.Items, page.Raw, page.Next, "profile "+ref, api.FilterAccount)
 			case tagged:
 				if !acct.Info.IsAloha {
 					return errUnsupported("The Tagged tab")
@@ -115,7 +112,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return app.printStatuses(ac.Name()+" · Tagged", page.Items, page.Raw, page.Next, "profile "+ref+" --tagged")
+				return app.printStatuses(ac.Name()+" · Tagged", page.Items, page.Raw, page.Next, "profile "+ref+" --tagged", api.FilterAccount)
 			case collections:
 				if !acct.Info.IsAloha {
 					return errUnsupported("Collections")
@@ -128,7 +125,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				return err
 			}
 			var full api.Account
-			if err := json.Unmarshal(r.Body, &full); err != nil {
+			if err := api.Unmarshal(r.Body, &full); err != nil {
 				return err
 			}
 			var rel *api.Relationship
@@ -222,15 +219,11 @@ func newProfileEditCmd(app *App) *cobra.Command {
 				if path == "" {
 					continue
 				}
-				data, err := os.ReadFile(path)
+				part, err := filePart(field, path)
 				if err != nil {
 					return err
 				}
-				ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(path)))
-				if ct == "" {
-					ct = http.DetectContentType(data)
-				}
-				mp.Files = append(mp.Files, api.FilePart{Field: field, Name: filepath.Base(path), ContentType: ct, Data: data})
+				mp.Files = append(mp.Files, part)
 			}
 			if (removeAvatar || removeHeader) && !acct.Info.IsAloha {
 				return errUnsupported("Removing the picture or banner")
@@ -340,7 +333,7 @@ func newOwnStatusListCmd(app *App, use string, aliases []string, short, path, ti
 			if err != nil {
 				return err
 			}
-			return app.printStatuses(title, page.Items, page.Raw, page.Next, use)
+			return app.printStatuses(title, page.Items, page.Raw, page.Next, use, "")
 		},
 	}
 	lo.add(cmd)

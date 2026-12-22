@@ -61,6 +61,8 @@ type App struct {
 	clientErr  error
 
 	theme *render.Theme
+
+	inTTY bool // tests: treat stdin as a terminal
 }
 
 // NewApp makes an App writing to the process's stdio.
@@ -86,6 +88,9 @@ func (a *App) OutIsTTY() bool { return isTTY(a.Out) }
 
 // InIsTTY says whether stdin is a terminal.
 func (a *App) InIsTTY() bool {
+	if a.inTTY {
+		return true
+	}
 	if f, ok := a.In.(*os.File); ok {
 		return term.IsTerminal(int(f.Fd()))
 	}
@@ -171,7 +176,39 @@ func (a *App) PrintJSON(v any) error {
 			return err
 		}
 	}
-	_, err := fmt.Fprintln(a.Out, string(b))
+	_, err := fmt.Fprintln(a.Out, string(a.termJSON(b)))
+	return err
+}
+
+// termJSON makes JSON safe to look at on a terminal. Files and pipes get what
+// the server sent.
+func (a *App) termJSON(b []byte) []byte {
+	if !isTTY(a.Out) {
+		return b
+	}
+	return escapeControls(b)
+}
+
+// escapeControls writes DEL and the C1 controls, which some terminals act on,
+// as \u escapes. JSON does that by itself only for ESC and its neighbours.
+func escapeControls(b []byte) []byte {
+	var out strings.Builder
+	for _, r := range string(b) {
+		if r >= 0x7f && r <= 0x9f {
+			fmt.Fprintf(&out, "\\u%04x", r)
+		} else {
+			out.WriteRune(r)
+		}
+	}
+	return []byte(out.String())
+}
+
+// writeRaw writes bytes from the server that are not JSON.
+func (a *App) writeRaw(b []byte) error {
+	if isTTY(a.Out) {
+		b = []byte(render.Clean(string(b)))
+	}
+	_, err := a.Out.Write(b)
 	return err
 }
 
@@ -182,7 +219,8 @@ func (a *App) Client(ctx context.Context) (*api.Client, *store.Account, error) {
 }
 
 func (a *App) httpClient() *http.Client {
-	return &http.Client{Timeout: 90 * time.Second}
+	// no Timeout: it would count a whole upload. api.Client.Idle ends requests that stand still.
+	return &http.Client{}
 }
 
 func (a *App) debugWriter() io.Writer {
@@ -257,7 +295,7 @@ func (a *App) accountName() string {
 type staticAuth string
 
 func (s staticAuth) Authorization(context.Context) (string, error) { return string(s), nil }
-func (s staticAuth) Refresh(context.Context) (bool, error)         { return false, nil }
+func (s staticAuth) Refresh(context.Context, string) (bool, error) { return false, nil }
 
 // tokenSource hands out the stored access token and renews it under a lock
 // shared by every aloha process: refresh tokens rotate, and presenting a
@@ -290,7 +328,7 @@ func (t *tokenSource) Authorization(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if sec.Expired() && sec.RefreshToken != "" {
-		if _, err := t.Refresh(ctx); err != nil {
+		if _, err := t.Refresh(ctx, "Bearer "+sec.AccessToken); err != nil {
 			return "", err
 		}
 		t.mu.Lock()
@@ -300,12 +338,14 @@ func (t *tokenSource) Authorization(ctx context.Context) (string, error) {
 	return "Bearer " + sec.AccessToken, nil
 }
 
-func (t *tokenSource) Refresh(ctx context.Context) (bool, error) {
+func (t *tokenSource) Refresh(ctx context.Context, refused string) (bool, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	used := ""
-	if t.sec != nil {
-		used = t.sec.AccessToken
+	used := strings.TrimPrefix(refused, "Bearer ")
+	if t.sec != nil && t.sec.AccessToken != used && !t.sec.Expired() {
+		// A request beside this one renewed it while we waited. Renewing once
+		// more would end the token that request is about to use.
+		return true, nil
 	}
 	lctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
@@ -359,7 +399,7 @@ func (a *App) confirm(question string) error {
 	if !a.InIsTTY() {
 		return &ExitError{Code: ExitUsage, Err: errors.New("this needs confirmation: pass --yes when not running in a terminal")}
 	}
-	fmt.Fprintf(a.Err, "%s [y/N] ", question)
+	fmt.Fprintf(a.Err, "%s [y/N] ", render.CleanLine(question))
 	var answer string
 	fmt.Fscanln(a.In, &answer)
 	switch strings.ToLower(strings.TrimSpace(answer)) {

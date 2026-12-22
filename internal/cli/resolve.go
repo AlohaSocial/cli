@@ -176,7 +176,7 @@ func fetchList[T any](ctx context.Context, c *api.Client, path string, q url.Val
 		}
 		for _, r := range raws {
 			var item T
-			if err := json.Unmarshal(r, &item); err != nil {
+			if err := api.Unmarshal(r, &item); err != nil {
 				return nil, fmt.Errorf("the server's answer could not be read: %w", err)
 			}
 			out.Items = append(out.Items, item)

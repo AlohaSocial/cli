@@ -100,8 +100,10 @@ type Model struct {
 
 	unread   int
 	expanded map[api.ID]bool
-	cache    map[string][]string
-	cacheW   int
+	// visibility is the viewer's default audience, "" while unknown.
+	visibility string
+	cache      map[string][]string
+	cacheW     int
 
 	composer    *composer
 	prompt      textinput.Model
@@ -300,7 +302,7 @@ func errText(err error) string {
 	if errors.As(err, &ae) && ae.Status == 401 {
 		return "the sign-in has ended: run `aloha login` again"
 	}
-	return err.Error()
+	return render.CleanLine(err.Error())
 }
 
 func (m *Model) findView(id int) *listView {
@@ -437,13 +439,17 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err == nil && len(msg.Statuses) > 0 && v.place != nil && msg.PlaceKey == v.place.Key() {
 			var fresh []entry
 			for i := range msg.Statuses {
-				fresh = append(fresh, entry{status: &msg.Statuses[i]})
+				fresh = append(fresh, entry{status: &msg.Statuses[i], filter: v.place.FilterContext()})
 			}
 			fresh = dedupe(append(append([]entry{}, v.pending...), v.entries...), fresh)
 			v.pending = append(fresh, v.pending...)
 		}
 		return m, m.startLive()
 	case extrasMsg:
+		m.visibility = msg.visibility
+		if c := m.composer; c != nil && c.replyTo != "" && !c.audienceSet {
+			c.visibility = api.StricterVisibility(c.visibility, m.visibility)
+		}
 		var extra []Place
 		for _, l := range msg.lists {
 			extra = append(extra, listPlace(l))
@@ -525,6 +531,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			c.showCW = true
 			c.cw.SetValue(msg.cw)
 		}
+		c.markClean()
 		m.composer = c
 		m.mode = modeCompose
 		return m, nil
@@ -587,6 +594,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.placeViews = map[string]*listView{}
 		m.cache = map[string][]string{}
 		m.unread = 0
+		m.visibility = ""
 		m.mode = modeNormal
 		m.openPlace(0)
 		return m, tea.Batch(m.Init(), m.setToast("Now using "+m.acct.Name, false))
@@ -700,7 +708,7 @@ func (m *Model) startCompose(kind string, st *api.Status) {
 			self = m.acct.Acct
 		}
 		c.replyTo = string(sh.ID)
-		c.visibility = sh.Visibility
+		c.visibility = api.StricterVisibility(sh.Visibility, m.visibility)
 		if sh.SpoilerText != "" {
 			c.showCW = true
 			c.cw.SetValue(sh.SpoilerText)
@@ -712,6 +720,7 @@ func (m *Model) startCompose(kind string, st *api.Status) {
 		c.quote = string(sh.ID)
 		c.context = fmt.Sprintf("Quoting %s: %s", render.CleanLine(sh.Account.Name()), excerpt(sh, 80))
 	}
+	c.markClean()
 	m.composer = c
 	m.mode = modeCompose
 }
@@ -736,17 +745,17 @@ func (m *Model) send() tea.Cmd {
 		if c.showCW {
 			cw = c.cw.Value()
 		}
-		return editStatus(m.client, c.editID, c.text.Value(), cw)
+		return editStatus(m.client, c.editID, c.text.Value(), cw, m.acct != nil && m.acct.Info.IsAloha)
 	}
 	req := c.request()
 	client := m.client
 	post := m.opts.Post
+	ctx := m.ctx
 	return func() tea.Msg {
 		if post == nil {
 			return postedMsg{err: errors.New("posting is not available")}
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
+		// no time limit: an upload that stands still ends by itself
 		st, err := post(ctx, client, req)
 		return postedMsg{st: st, err: err}
 	}

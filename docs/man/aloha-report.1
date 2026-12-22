@@ -1,0 +1,45 @@
+.TH "ALOHA-REPORT" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-report \- Report posts or an account to your server's moderators
+.SH SYNOPSIS
+.B aloha report POST...|ACCOUNT [flags]
+.SH DESCRIPTION
+Report posts, or an account, to the moderators of your server.
+
+A report names one account: give one or more posts by the same person, or the
+person (@user, @user@server). With an @N of a listing the thing listed is
+reported; --account reports the author of a post without naming the post.
+
+The person is not told. --forward also sends the report, without your name,
+to the moderators of the server the account is on.
+.SH OPTIONS
+.nf
+      --account            report only the author, not the post
+      --category string    spam, legal, violation (of the server's rules) or other (default "other")
+      --comment string     what the moderators should know
+      --forward            also send it to the server the account is on
+      --rule stringArray   id of the server rule that was broken (repeatable; see --rules)
+      --rules              list the server's rules with their ids, and report nothing
+.fi
+.SH GLOBAL OPTIONS
+.nf
+      --debug       log requests to stderr (tokens are redacted)
+  -x, --expand      show content behind content warnings and sensitive media
+      --insecure    allow plain http to a test server (never for admin sign-in)
+      --json        print the server's JSON instead of text
+      --no-color    no colour (also NO_COLOR=1)
+      --no-images   never draw pictures inline
+      --plain       plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet       print only results, no progress
+  -y, --yes         do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha report @3 --category spam
+  aloha report @2 @5 --comment "Insults in both posts"
+  aloha report @someone@example.net --comment "Pretends to be me" --forward
+  aloha report --rules
+  aloha report @4 --rule 2
+.fi
+.SH SEE ALSO
+aloha(1)

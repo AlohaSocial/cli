@@ -129,7 +129,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 				}
 				for _, p := range page {
 					var st api.Status
-					if json.Unmarshal(p, &st) == nil {
+					if api.Unmarshal(p, &st) == nil {
 						items = append(items, st)
 						raws = append(raws, p)
 					}
@@ -141,7 +141,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 			if !lo.all && len(items) > lo.limit {
 				items, raws = items[:lo.limit], raws[:lo.limit]
 			}
-			return app.printStatuses("Collection · "+col.Title, items, raws, "", "")
+			return app.printStatuses("Collection · "+col.Title, items, raws, "", "", "")
 		},
 	}
 	show.Flags().IntVarP(&lo.limit, "limit", "n", 40, "how many posts to show")
@@ -168,7 +168,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 			if app.Flags.JSON {
 				return app.PrintJSON(r.Body)
 			}
-			app.Printf("Made the collection %s (id %s). Add posts with `aloha collections add %s @N`.\n", app.Theme().Bold.Render(col.Title), col.ID, col.ID)
+			app.Printf("Made the collection %s (id %s). Add posts with `aloha collections add %s @N`.\n", app.Theme().Bold.Render(render.CleanLine(col.Title)), col.ID, col.ID)
 			return nil
 		},
 	}
@@ -186,7 +186,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := app.confirm(fmt.Sprintf("Delete the collection %q? The posts stay.", col.Title)); err != nil {
+			if err := app.confirm(fmt.Sprintf("Delete the collection %q? The posts stay.", render.CleanLine(col.Title))); err != nil {
 				return err
 			}
 			if _, err := c.Send(cmd.Context(), http.MethodDelete, "/api/v1/collections/"+url.PathEscape(string(col.ID)), nil, nil); err != nil {
@@ -228,7 +228,7 @@ func newCollectionsCmd(app *App) *cobra.Command {
 						return fmt.Errorf("%s: %w", ref, err)
 					}
 				}
-				app.Printf("%s %s.\n", op.done, app.Theme().Bold.Render(col.Title))
+				app.Printf("%s %s.\n", op.done, app.Theme().Bold.Render(render.CleanLine(col.Title)))
 				return nil
 			},
 		})
@@ -402,8 +402,7 @@ func (a *App) printStatistics(s map[string]any, days int) {
 // writeOut writes data to path, or stdout when path is "" or "-".
 func (a *App) writeOut(path string, data []byte) error {
 	if path == "" || path == "-" {
-		_, err := a.Out.Write(data)
-		return err
+		return a.writeRaw(data)
 	}
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		return err
@@ -429,7 +428,7 @@ func newMemoriesCmd(app *App) *cobra.Command {
 			var items []api.Status
 			for _, r := range raws {
 				var st api.Status
-				if json.Unmarshal(r, &st) == nil {
+				if api.Unmarshal(r, &st) == nil {
 					items = append(items, st)
 				}
 			}
@@ -437,7 +436,7 @@ func newMemoriesCmd(app *App) *cobra.Command {
 				app.Info("Nothing from this day in earlier years.")
 				return nil
 			}
-			return app.printStatuses("On this day · "+time.Now().Format("January 2"), items, raws, "", "")
+			return app.printStatuses("On this day · "+time.Now().Format("January 2"), items, raws, "", "", "")
 		},
 	})
 }
@@ -630,7 +629,7 @@ func newAppsCmd(app *App) *cobra.Command {
 			for _, ap := range apps {
 				used := "never used"
 				if !ap.LastUsedAt.IsZero() {
-					used = "used " + render.Ago(ap.LastUsedAt.Time) + " ago"
+					used = "used " + render.AgoWords(ap.LastUsedAt.Time)
 					if render.Ago(ap.LastUsedAt.Time) == "now" {
 						used = "in use now"
 					}
@@ -639,7 +638,7 @@ func newAppsCmd(app *App) *cobra.Command {
 					used += " · signed out on " + ap.ExpiresAt.Local().Format("Jan 2, 2006") + " at the latest"
 				}
 				app.Printf("%s  %s\n     %s\n", t.Bold.Render(render.CleanLine(ap.Name)), t.Faint.Render("id "+string(ap.ID)+" · "+used),
-					t.Muted.Render(strings.Join(ap.Scopes, " ")))
+					t.Muted.Render(render.CleanLine(strings.Join(ap.Scopes, " "))))
 			}
 			return nil
 		},

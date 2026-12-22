@@ -149,6 +149,21 @@ one (so ` + "`aloha reply @2`" + ` answers a mention), and otherwise the person
 					}
 				}
 			}
+			hidden, last := 0, ""
+			if len(page.Items) > 0 {
+				last = string(page.Items[len(page.Items)-1].ID)
+			}
+			if !app.Flags.JSON && !app.Flags.Expand {
+				var shown []api.Notification
+				for _, n := range page.Items {
+					if n.Status.HiddenIn(api.FilterNotifications) {
+						hidden++
+						continue
+					}
+					shown = append(shown, n)
+				}
+				page.Items = shown
+			}
 			ids := make([]string, len(page.Items))
 			kinds := make([]string, len(page.Items))
 			for i, n := range page.Items {
@@ -170,7 +185,7 @@ one (so ` + "`aloha reply @2`" + ` answers a mention), and otherwise the person
 				}
 				app.Printf("%s\n\n", t.Heading.Render(title))
 			}
-			if len(page.Items) == 0 {
+			if len(page.Items) == 0 && hidden == 0 {
 				if unread {
 					app.Info("Nothing new since you last looked.")
 				} else {
@@ -179,13 +194,14 @@ one (so ` + "`aloha reply @2`" + ` answers a mention), and otherwise the person
 				return nil
 			}
 			for i := range page.Items {
-				app.Printf("%s\n", t.Notification(&page.Items[i], i+1, render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images}))
+				app.Printf("%s\n", t.Notification(&page.Items[i], i+1, render.StatusOpts{Expand: app.Flags.Expand, Images: app.Images, Filter: api.FilterNotifications}))
 			}
+			app.infoHidden(hidden)
 			if markRead {
 				app.Info("%s", t.Faint.Render("Marked as read."))
 			}
 			if page.Next != "" && app.OutIsTTY() && !lo.all {
-				app.Info("%s", t.Faint.Render(fmt.Sprintf("Older: aloha activities --max %s", page.Items[len(page.Items)-1].ID)))
+				app.Info("%s", t.Faint.Render(fmt.Sprintf("Older: aloha activities --max %s", last)))
 			}
 			return nil
 		},
@@ -260,9 +276,9 @@ func newRequestsCmd(app *App) *cobra.Command {
 						continue
 					}
 					if path == "authorize" {
-						app.Printf("@%s can now follow you.\n", ac.Acct)
+						app.Printf("@%s can now follow you.\n", render.CleanLine(ac.Acct))
 					} else {
-						app.Printf("Rejected the request from @%s.\n", ac.Acct)
+						app.Printf("Rejected the request from @%s.\n", render.CleanLine(ac.Acct))
 					}
 				}
 				return nil

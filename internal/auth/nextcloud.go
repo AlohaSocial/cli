@@ -60,7 +60,7 @@ func PollNextcloud(ctx context.Context, c *api.Client, lf *LoginFlow) (*AppPassw
 		}
 		r, err := c.Do(ctx, api.Request{Method: http.MethodPost, Path: lf.Poll.Endpoint, Form: url.Values{"token": {lf.Poll.Token}}, NoAuth: true})
 		if err != nil {
-			if api.IsStatus(err, http.StatusNotFound) {
+			if api.IsStatus(err, http.StatusNotFound) || passing(err) && ctx.Err() == nil {
 				continue
 			}
 			return nil, err

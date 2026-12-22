@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/alohasocial/cli/internal/api"
+	"github.com/alohasocial/cli/internal/render"
 	"github.com/alohasocial/cli/internal/version"
 )
 
@@ -134,7 +135,7 @@ field otherwise); values true, false, null and numbers are sent as such, use
 					fmt.Fprintf(app.Out, "HTTP %d\n", r.Status)
 					for k, vs := range r.Header {
 						for _, v := range vs {
-							fmt.Fprintf(app.Out, "%s: %s\n", k, v)
+							fmt.Fprintf(app.Out, "%s: %s\n", render.CleanLine(k), render.CleanLine(v))
 						}
 					}
 					fmt.Fprintln(app.Out)
@@ -146,8 +147,7 @@ field otherwise); values true, false, null and numbers are sent as such, use
 					if json.Valid(r.Body) {
 						return app.PrintJSON(json.RawMessage(r.Body))
 					}
-					_, err := app.Out.Write(r.Body)
-					return err
+					return app.writeRaw(r.Body)
 				}
 				var items []json.RawMessage
 				if err := json.Unmarshal(r.Body, &items); err != nil {

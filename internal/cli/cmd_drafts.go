@@ -70,8 +70,14 @@ to name it.`,
 				if d.InReplyToID != "" {
 					head += t.Faint.Render(" · reply")
 				}
-				if len(d.Media) > 0 {
-					head += t.Faint.Render(fmt.Sprintf(" · %d attachments", len(d.Media)))
+				if n := len(d.Media) + len(d.FromFiles) + len(d.MediaIDs); n > 0 {
+					head += t.Faint.Render(" · " + plural(int64(n), "attachment"))
+				}
+				if len(d.PollOptions) > 0 {
+					head += t.Faint.Render(" · poll")
+				}
+				if !d.ScheduleAt.IsZero() {
+					head += t.Faint.Render(" · for " + d.ScheduleAt.Local().Format("Mon Jan 2 2006, 15:04"))
 				}
 				app.Printf("%s\n", head)
 				txt := strings.Join(strings.Fields(d.Text), " ")
@@ -116,7 +122,7 @@ to name it.`,
 		},
 	})
 
-	var keep bool
+	var keep, now bool
 	post := &cobra.Command{
 		Use:   "post DRAFT",
 		Short: "Publish a draft (and delete it here)",
@@ -138,7 +144,13 @@ to name it.`,
 			if n, max := postLength(in.Text, in.SpoilerText), acct.Info.MaxCharacters; max > 0 && n > max {
 				return &ExitError{Code: ExitRefused, Err: fmt.Errorf("the draft has %d characters; this server takes %d", n, max)}
 			}
-			raw, st, _, err := app.SendPost(ctx, c, in)
+			if now {
+				in.ScheduleAt = time.Time{}
+			}
+			if !in.ScheduleAt.IsZero() && time.Until(in.ScheduleAt) < 5*time.Minute {
+				return usageErr("draft %s was to be published at %s; pass --now to post it right away", d.ID, in.ScheduleAt.Local().Format("Mon Jan 2 2006, 15:04"))
+			}
+			raw, st, sched, err := app.SendPost(ctx, c, in)
 			if err != nil {
 				return err
 			}
@@ -147,18 +159,10 @@ to name it.`,
 					app.Warn("posted, but the draft could not be deleted: %v", err)
 				}
 			}
-			if app.Flags.JSON {
-				return app.PrintJSON(raw)
-			}
-			u := st.URL
-			if u == "" {
-				u = st.URI
-			}
-			app.Printf("Posted: %s\n", app.Theme().Link.Render(u))
-			app.remember("status", []string{string(st.ID)})
-			return nil
+			return app.printPosted(raw, st, sched)
 		},
 	}
+	post.Flags().BoolVar(&now, "now", false, "post it now, even if the draft has a time to be published")
 	post.Flags().BoolVar(&keep, "keep", false, "keep the draft after posting")
 	cmd.AddCommand(post)
 
@@ -200,6 +204,20 @@ func draftInput(d *store.Draft) *PostInput {
 		Text: d.Text, SpoilerText: d.SpoilerText, Visibility: d.Visibility,
 		InReplyTo: d.InReplyToID, Quote: d.QuoteID, Media: d.Media, Alt: d.Alt,
 		Language: d.Language, Sensitive: d.Sensitive,
+		FromFiles: d.FromFiles, MediaIDs: d.MediaIDs, PollOptions: d.PollOptions,
+		PollExpires: time.Duration(d.PollSeconds) * time.Second, PollMulti: d.PollMulti,
+		ScheduleAt: d.ScheduleAt,
+	}
+}
+
+// newDraft is the opposite of draftInput: everything a post can carry.
+func newDraft(account string, in *PostInput) *store.Draft {
+	return &store.Draft{
+		Account: account, Text: in.Text, SpoilerText: in.SpoilerText, Visibility: in.Visibility,
+		InReplyToID: in.InReplyTo, QuoteID: in.Quote, Media: absPaths(in.Media), Alt: in.Alt,
+		Language: in.Language, Sensitive: in.Sensitive,
+		FromFiles: in.FromFiles, MediaIDs: in.MediaIDs, PollOptions: in.PollOptions,
+		PollSeconds: int(in.PollExpires.Seconds()), PollMulti: in.PollMulti, ScheduleAt: in.ScheduleAt,
 	}
 }
 

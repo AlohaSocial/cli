@@ -11,6 +11,7 @@ import (
 
 	"github.com/alohasocial/cli/internal/api"
 	"github.com/alohasocial/cli/internal/auth"
+	"github.com/alohasocial/cli/internal/render"
 	"github.com/alohasocial/cli/internal/store"
 )
 
@@ -87,7 +88,9 @@ func ExitCode(err error) int {
 }
 
 // Explain turns an error into the message printed before exiting.
-func Explain(err error) string {
+func Explain(err error) string { return render.Clean(explain(err)) }
+
+func explain(err error) string {
 	var ae *api.Error
 	if errors.As(err, &ae) {
 		switch {

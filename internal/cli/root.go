@@ -13,6 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alohasocial/cli/internal/render"
 	"github.com/alohasocial/cli/internal/termimg"
 )
 
@@ -170,15 +171,26 @@ func (a *App) prepare(cmd *cobra.Command) error {
 		}
 	}
 	cfg, _ := a.Config()
-	mode := "auto"
-	if cfg != nil && cfg.UI.Images != "" {
-		mode = cfg.UI.Images
+	mode, cacheMB := "auto", 0
+	if cfg != nil {
+		if cfg.UI.Images != "" {
+			mode = cfg.UI.Images
+		}
+		cacheMB = cfg.UI.CacheMB
+		switch cfg.UI.TimeFormat {
+		case "", "relative":
+			render.Absolute = false
+		case "absolute":
+			render.Absolute = true
+		default:
+			a.Warn("time_format = %q in config.toml: use \"relative\" or \"absolute\"", cfg.UI.TimeFormat)
+		}
 	}
 	if a.Flags.NoImages || a.Flags.Plain || a.Flags.JSON || os.Getenv("ALOHA_IMAGES") == "off" {
 		mode = "off"
 	}
 	if mode != "off" && a.OutIsTTY() && a.Images == nil {
-		a.Images = termimg.New(a.Paths.Cache, mode, a.Out)
+		a.Images = termimg.New(a.Paths.Cache, cacheMB, mode, a.Out)
 	}
 	return nil
 }

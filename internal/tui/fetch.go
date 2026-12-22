@@ -27,8 +27,9 @@ type entry struct {
 	tag     *api.Tag
 	account *api.Account
 	report  *api.AdminReport
-	depth   int  // indentation in a thread
-	focus   bool // the post a thread was opened on
+	depth   int    // indentation in a thread
+	focus   bool   // the post a thread was opened on
+	filter  string // the context the viewer's filters apply in
 }
 
 // post is the post an entry is about, if any.
@@ -72,6 +73,7 @@ type (
 		err      error
 	}
 	extrasMsg struct {
+		visibility string // the viewer's default audience
 		lists      []api.List
 		tags       []api.Tag
 		moderation bool
@@ -130,7 +132,7 @@ func getPage(c *api.Client, path string, q url.Values, out any) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	if err := json.Unmarshal(raw, out); err != nil {
+	if err := api.Unmarshal(raw, out); err != nil {
 		return "", err
 	}
 	return r.Next(), nil
@@ -151,18 +153,28 @@ func loadPlace(c *api.Client, viewID int, p Place, next string) tea.Cmd {
 		msg := loadedMsg{viewID: viewID, appendTo: next != ""}
 		switch p.Kind {
 		case PlaceFeed:
-			var sts []api.Status
-			msg.next, msg.err = getPage(c, path, q, &sts)
-			for i := range sts {
-				if p.Filter == nil || p.Filter(&sts[i]) {
-					msg.entries = append(msg.entries, entry{status: &sts[i]})
+			// a page can be filtered away completely: look a little further
+			for page := 0; page < 5; page++ {
+				var sts []api.Status
+				msg.next, msg.err = getPage(c, path, q, &sts)
+				for i := range sts {
+					if (p.Filter == nil || p.Filter(&sts[i])) && !sts[i].HiddenIn(p.FilterContext()) {
+						msg.entries = append(msg.entries, entry{status: &sts[i], filter: p.FilterContext()})
+					}
 				}
+				if msg.err != nil || len(msg.entries) > 0 || len(sts) == 0 || msg.next == "" {
+					break
+				}
+				path, q = msg.next, nil
 			}
 		case PlaceActivities:
 			var ns []api.Notification
 			msg.next, msg.err = getPage(c, path, q, &ns)
 			for i := range ns {
-				msg.entries = append(msg.entries, entry{notif: &ns[i]})
+				if ns[i].Status.HiddenIn(p.FilterContext()) {
+					continue
+				}
+				msg.entries = append(msg.entries, entry{notif: &ns[i], filter: p.FilterContext()})
 			}
 		case PlaceMessages:
 			var cs []api.Conversation
@@ -222,7 +234,10 @@ func loadThread(c *api.Client, viewID int, id string) tea.Cmd {
 			return msg
 		}
 		for i := range tc.Ancestors {
-			msg.entries = append(msg.entries, entry{status: &tc.Ancestors[i]})
+			if tc.Ancestors[i].HiddenIn(api.FilterThread) {
+				continue
+			}
+			msg.entries = append(msg.entries, entry{status: &tc.Ancestors[i], filter: api.FilterThread})
 		}
 		msg.entries = append(msg.entries, entry{status: &st, focus: true})
 		depth := map[api.ID]int{st.Shown().ID: 0}
@@ -234,7 +249,10 @@ func loadThread(c *api.Client, viewID int, id string) tea.Cmd {
 			if dd > 6 {
 				dd = 6
 			}
-			msg.entries = append(msg.entries, entry{status: d, depth: dd})
+			if d.HiddenIn(api.FilterThread) {
+				continue
+			}
+			msg.entries = append(msg.entries, entry{status: d, depth: dd, filter: api.FilterThread})
 		}
 		return msg
 	}
@@ -252,6 +270,9 @@ func reportEntries(r *api.AdminReport) []entry {
 func loadExtras(c *api.Client, admin bool) tea.Cmd {
 	return func() tea.Msg {
 		var m extrasMsg
+		ctx, cancel := reqCtx()
+		defer cancel()
+		m.visibility = c.DefaultVisibility(ctx)
 		_, _ = getPage(c, "/api/v1/lists", nil, &m.lists)
 		_, _ = getPage(c, "/api/v1/followed_tags", url.Values{"limit": {"20"}}, &m.tags)
 		if admin {
@@ -340,16 +361,18 @@ func loadSource(c *api.Client, id string) tea.Cmd {
 	}
 }
 
-func editStatus(c *api.Client, id, text, cw string) tea.Cmd {
+func editStatus(c *api.Client, id, text, cw string, keepsRest bool) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := reqCtx()
 		defer cancel()
-		var st api.Status
-		_, err := c.Send(ctx, http.MethodPut, "/api/v1/statuses/"+url.PathEscape(id), map[string]any{"status": text, "spoiler_text": cw}, &st)
+		_, st, err := c.EditStatus(ctx, id, api.Edit{Text: &text, SpoilerText: &cw, KeepsRest: keepsRest})
+		if errors.Is(err, api.ErrPollReopens) {
+			err = errors.New("the poll has ended, and this server would open it again; to edit anyway, use `aloha edit " + id + "`")
+		}
 		if err != nil {
 			return postedMsg{err: err}
 		}
-		return postedMsg{st: &st}
+		return postedMsg{st: st}
 	}
 }
 

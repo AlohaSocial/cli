@@ -29,13 +29,14 @@ One small binary, no runtime, works over SSH.
 - **It's quick.** One command shows your feed, one more answers a post. No tabs, no
   scrolling past things you have seen, no waiting for a page to load.
 - **It's scriptable.** Every command speaks `--json` (the server's own objects,
-  untouched), lists stream as NDJSON, and exit codes mean something. Post your
+  untouched), `aloha watch --json` streams one event per line, and exit codes mean something. Post your
   release notes from CI, pipe your Saved posts into `jq`, or build a bot in ten lines of shell.
 - **It's a real client, too.** `aloha tui` is a full-screen client with the
   same keyboard shortcuts as the web app (`j` `k` `l` `b` `r` `n` `?`), threads beside
-  the feed, an inline composer and live updates.
+  the feed, an inline composer, and a line that tells you when new posts have come in.
 - **It signs in anywhere.** You get a short code to approve on your phone or laptop.
   No browser is needed on the machine you're on, so it works on a headless server over SSH.
+  (The server has to offer this; see [Sign in](#sign-in).)
 - **It's safe by default.** Tokens live in your OS keyring, and an expired token is renewed without asking you.
   Everything other people wrote is cleaned of terminal escape sequences before
   it reaches your screen, and a link whose text names another site is flagged.
@@ -48,8 +49,7 @@ One small binary, no runtime, works over SSH.
 - **It's made for moderators.** Reports, account actions, domain blocks and trends
   can all be handled from the terminal.
 - **It's Aloha Social all the way.** For you, Photos, Videos, Collections, Statistics,
-  On this day, account backups and attachments straight from your Files: everything the
-  other Aloha Social apps do that makes sense in a terminal.
+  On this day, account backups and attachments straight from your Files.
 
 ## A quick tour
 
@@ -126,8 +126,11 @@ $ aloha tui
 <img src="docs/media/tui-thread.png" alt="The full-screen client with the sidebar, My Feed in the middle and the open thread on the right" width="860">
 
 On a wide terminal the thread opens beside the feed; on a narrow one it takes
-its place. Pictures are drawn inline in kitty, Ghostty, iTerm2, WezTerm and
-Sixel terminals, and described by their alt text everywhere else.
+its place. Pictures are described by their alt text; `v` opens them. The feed
+is checked for new posts once a minute.
+
+Outside the full-screen client, commands such as `aloha feed` and `aloha show`
+draw pictures inline in kitty, Ghostty, iTerm2, WezTerm and Sixel terminals.
 
 | Key | | Key | |
 |---|---|---|---|
@@ -176,6 +179,11 @@ $ aloha login cloud.example.com
 
 Open the link on any device, check the code and approve it. That's all.
 
+> [!NOTE]
+> Signing in with a code needs an Aloha Social release newer than 0.24.1, or
+> another server that offers it. On older ones `aloha login` uses a browser on the same machine;
+> `aloha login --help` says how to do that over SSH.
+
 | | |
 |---|---|
 | `aloha login SERVER --browser` | sign in with a browser on this machine instead |
@@ -215,6 +223,18 @@ passes for success.
 | Tokens | Keychain / Secret Service | Credential Manager |
 | Cache | `~/.cache/aloha` | `%LocalAppData%\aloha\cache` |
 | Drafts | `~/.local/state/aloha` | `%LocalAppData%\aloha\state` |
+
+Display settings go into the `[ui]` section of `config.toml`:
+
+```toml
+[ui]
+images = "auto"            # auto, on or off: draw pictures inline
+time_format = "relative"   # relative ("5m") or absolute ("14:05")
+cache_mb = 200             # how much space downloaded previews may take
+mouse = true               # mouse support in aloha tui
+plain = false              # always as with --plain
+editor = "vim"             # used when $VISUAL and $EDITOR are not set
+```
 
 `ALOHA_CONFIG_DIR` keeps everything in one folder. On a machine without a
 keyring, tokens go to a file only you can read, and `aloha` tells you so once.

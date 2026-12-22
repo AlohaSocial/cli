@@ -61,10 +61,25 @@ type FeedSource struct {
 	AlohaOnly bool
 	// Filter keeps only some posts (client-side Photos/Videos on other servers).
 	Filter func(*api.Status) bool
+	// Context is where the viewer's own filters apply: api.FilterHome or api.FilterPublic.
+	Context string
 }
 
 // ResolveFeed maps `aloha feed` arguments to a source.
 func ResolveFeed(ctx context.Context, a *App, acct *store.Account, args []string, scope string) (*FeedSource, error) {
+	fs, err := resolveFeed(ctx, a, acct, args, scope)
+	if err != nil {
+		return nil, err
+	}
+	// As in Mastodon's own clients, lists count as the home feed.
+	fs.Context = api.FilterPublic
+	if fs.Path == "/api/v1/timelines/home" || fs.Path == "/api/v1/timelines/interests" || strings.HasPrefix(fs.Path, "/api/v1/timelines/list/") {
+		fs.Context = api.FilterHome
+	}
+	return fs, nil
+}
+
+func resolveFeed(ctx context.Context, a *App, acct *store.Account, args []string, scope string) (*FeedSource, error) {
 	kind := "my"
 	if len(args) > 0 {
 		kind = strings.ToLower(args[0])
@@ -174,7 +189,7 @@ func (a *App) listID(ctx context.Context, ref string) (string, string, error) {
 	}
 	for _, l := range lists {
 		if string(l.ID) == ref || strings.EqualFold(l.Title, ref) {
-			return string(l.ID), l.Title, nil
+			return string(l.ID), render.CleanLine(l.Title), nil
 		}
 	}
 	return "", "", &ExitError{Code: ExitNotFound, Err: fmt.Errorf("no list %q (see `aloha lists list`)", ref)}
@@ -229,7 +244,7 @@ func newFeedCmd(app *App) *cobra.Command {
 				}
 				items, raws = fi, fr
 			}
-			return app.printStatuses(src.Title, items, raws, page.Next, "feed "+strings.Join(args, " "))
+			return app.printStatuses(src.Title, items, raws, page.Next, "feed "+strings.Join(args, " "), src.Context)
 		},
 	}
 	lo.add(cmd)
@@ -237,8 +252,26 @@ func newFeedCmd(app *App) *cobra.Command {
 	return cmd
 }
 
-// printStatuses prints a list of posts and remembers them for @N.
-func (a *App) printStatuses(title string, items []api.Status, raws []json.RawMessage, next, again string) error {
+// printStatuses prints a list of posts and remembers them for @N. Posts that
+// the viewer's filters hide in context are left out; "" applies no filters.
+// --json always prints what the server sent, with its "filtered" field.
+func (a *App) printStatuses(title string, items []api.Status, raws []json.RawMessage, next, again, context string) error {
+	last := ""
+	if len(items) > 0 {
+		last = string(items[len(items)-1].ID)
+	}
+	hidden := 0
+	if !a.Flags.JSON && !a.Flags.Expand {
+		var shown []api.Status
+		for i := range items {
+			if items[i].HiddenIn(context) {
+				hidden++
+				continue
+			}
+			shown = append(shown, items[i])
+		}
+		items = shown
+	}
 	ids := make([]string, len(items))
 	for i := range items {
 		ids[i] = string(items[i].Shown().ID)
@@ -251,18 +284,25 @@ func (a *App) printStatuses(title string, items []api.Status, raws []json.RawMes
 	if a.OutIsTTY() && title != "" {
 		a.Printf("%s\n\n", t.Heading.Render(title))
 	}
-	if len(items) == 0 {
+	if len(items) == 0 && hidden == 0 {
 		a.Info("Nothing here yet.")
 		return nil
 	}
 	for i := range items {
-		a.Printf("%s\n", t.Status(&items[i], render.StatusOpts{Index: i + 1, Expand: a.Flags.Expand, Images: a.Images}))
+		a.Printf("%s\n", t.Status(&items[i], render.StatusOpts{Index: i + 1, Expand: a.Flags.Expand, Images: a.Images, Filter: context}))
 	}
-	if next != "" && a.OutIsTTY() && len(items) > 0 {
-		last := items[len(items)-1].ID
+	a.infoHidden(hidden)
+	if next != "" && a.OutIsTTY() && last != "" {
 		a.Info("%s", t.Faint.Render(fmt.Sprintf("Older: aloha %s --max %s  ·  act on a post with @N, e.g. aloha like @1", strings.TrimSpace(again), last)))
 	}
 	return nil
+}
+
+// infoHidden says how many posts the viewer's filters left out.
+func (a *App) infoHidden(n int) {
+	if n > 0 {
+		a.Info("%s", a.Theme().Faint.Render(plural(int64(n), "post")+" hidden by your filters; --expand shows them"))
+	}
 }
 
 func newShowCmd(app *App) *cobra.Command {
@@ -327,10 +367,21 @@ func (a *App) showThread(ctx context.Context, ref string, withContext, withAnces
 	n := 0
 	opts := func() render.StatusOpts {
 		n++
-		return render.StatusOpts{Index: n, Expand: a.Flags.Expand, Images: a.Images, Footnotes: true}
+		return render.StatusOpts{Index: n, Expand: a.Flags.Expand, Images: a.Images, Footnotes: true, Filter: api.FilterThread}
+	}
+	hidden := 0
+	hide := func(s *api.Status) bool {
+		if a.Flags.Expand || !s.HiddenIn(api.FilterThread) {
+			return false
+		}
+		hidden++
+		return true
 	}
 	if withAncestors {
 		for i := range tc.Ancestors {
+			if hide(&tc.Ancestors[i]) {
+				continue
+			}
 			o := opts()
 			o.NoCounts = true
 			ids = append(ids, string(tc.Ancestors[i].ID))
@@ -338,7 +389,9 @@ func (a *App) showThread(ctx context.Context, ref string, withContext, withAnces
 			a.Printf("%s\n", t.Faint.Render("     "+t.Sym("│", "|")))
 		}
 	}
+	// the post that was asked for is shown whatever the filters say
 	o := opts()
+	o.Filter = ""
 	ids = append(ids, string(st.Shown().ID))
 	a.Printf("%s\n", t.Status(&st, o))
 	// replies as a tree: depth from the in_reply_to chain
@@ -350,6 +403,9 @@ func (a *App) showThread(ctx context.Context, ref string, withContext, withAnces
 			pd = 0
 		}
 		depth[d.ID] = pd + 1
+		if hide(&d) {
+			continue
+		}
 		o := opts()
 		ind := (pd) * 3
 		if ind > 18 {
@@ -362,6 +418,7 @@ func (a *App) showThread(ctx context.Context, ref string, withContext, withAnces
 	if len(tc.Descendants) == 0 && withContext && !withAncestors {
 		a.Info("No replies yet.")
 	}
+	a.infoHidden(hidden)
 	a.remember("status", ids)
 	return nil
 }

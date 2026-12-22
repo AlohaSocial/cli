@@ -166,6 +166,10 @@ func (t *Theme) Notification(n *api.Notification, index int, o StatusOpts) strin
 			}
 			b.WriteString(full)
 		default:
+			if a, title := n.Status.FilteredIn(o.Filter); (a == api.FilterActionWarn || a == api.FilterActionHide) && !o.Expand {
+				b.WriteString("     " + t.Faint.Render("(filtered: "+CleanLine(title)+"; --expand shows it)") + "\n")
+				break
+			}
 			// one line that fits beside the index column, at most 120 cells
 			txt := strings.Join(strings.Fields(HTMLToText(n.Status.Content, false).Body), " ")
 			limit := t.Width - 5

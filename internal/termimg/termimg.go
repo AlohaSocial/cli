@@ -120,8 +120,9 @@ func NewDrawer(cfg Config) *Drawer {
 
 // New returns an ImageFunc for the terminal behind w, or nil when it cannot
 // draw pictures (or mode is "off"). mode is auto, on or off. cacheDir holds
-// downloaded previews.
-func New(cacheDir, mode string, w io.Writer) render.ImageFunc {
+// downloaded previews, at most cacheMB of them (0 for the default);
+// ALOHA_IMAGE_CACHE_MB overrides that.
+func New(cacheDir string, cacheMB int, mode string, w io.Writer) render.ImageFunc {
 	p := Detect(os.Getenv, mode)
 	if p == None {
 		return nil
@@ -139,8 +140,10 @@ func New(cacheDir, mode string, w io.Writer) render.ImageFunc {
 	if cols < 12 {
 		cols = 12
 	}
-	mb, _ := strconv.Atoi(os.Getenv("ALOHA_IMAGE_CACHE_MB"))
-	d := NewDrawer(Config{Protocol: p, CacheDir: cacheDir, CacheMB: mb, Cols: cols, Tmux: os.Getenv("TMUX") != ""})
+	if mb, err := strconv.Atoi(os.Getenv("ALOHA_IMAGE_CACHE_MB")); err == nil && mb > 0 {
+		cacheMB = mb
+	}
+	d := NewDrawer(Config{Protocol: p, CacheDir: cacheDir, CacheMB: cacheMB, Cols: cols, Tmux: os.Getenv("TMUX") != ""})
 	return d.Draw
 }
 

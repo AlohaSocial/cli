@@ -33,6 +33,7 @@ the last listing you printed (for example `aloha like @3`).
 * [aloha apps](aloha_apps.md) — Apps signed in to your account, and signing one out
 * [aloha backup](aloha_backup.md) — Backups of your account into your Files
 * [aloha block](aloha_block.md) — Block accounts: they cannot see or reach you
+* [aloha blocked](aloha_blocked.md) — Accounts you blocked (only you see this list)
 * [aloha boost](aloha_boost.md) — Boost posts to your followers (`unboost` takes it back)
 * [aloha collections](aloha_collections.md) — Collections: your own posts gathered under a title
 * [aloha delete](aloha_delete.md) — Delete one of your posts (--redraft: and write it again)
@@ -54,11 +55,13 @@ the last listing you printed (for example `aloha like @3`).
 * [aloha messages](aloha_messages.md) — Direct messages: list conversations, read one, send a message
 * [aloha mod](aloha_mod.md) — Reports, account actions, domain and IP blocks, trends
 * [aloha mute](aloha_mute.md) — Mute accounts: hide their posts without telling them
+* [aloha muted](aloha_muted.md) — Accounts you muted (only you see this list)
 * [aloha open](aloha_open.md) — Open a post, profile or link in the browser (--media: its pictures and videos in the system viewer)
 * [aloha pin](aloha_pin.md) — Pin your own posts to your profile (`unpin` takes it back)
 * [aloha post](aloha_post.md) — Write a new post
 * [aloha profile](aloha_profile.md) — Show a profile (yours without ACCOUNT), or its posts, photos, videos, tagged posts or collections
 * [aloha reply](aloha_reply.md) — Reply to a post
+* [aloha report](aloha_report.md) — Report posts or an account to your server's moderators
 * [aloha requests](aloha_requests.md) — List follow requests, or accept or reject them
 * [aloha save](aloha_save.md) — Save posts (only you see your Saved posts) (`unsave` takes it back)
 * [aloha saved](aloha_saved.md) — Your Saved posts (only you see them)

@@ -45,9 +45,12 @@ var helpLines = [][2]string{
 
 func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 	key := k.String()
-	if key == "ctrl+c" {
+	if key == "ctrl+c" && (m.mode != modeCompose || m.composer == nil || m.composer.mayLeave(key)) {
 		m.cancel()
 		return tea.Quit
+	}
+	if key == "ctrl+c" {
+		return nil
 	}
 	switch m.mode {
 	case modeHelp:
