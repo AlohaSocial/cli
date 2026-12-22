@@ -241,6 +241,8 @@ there is none, it polls (every 30 s, with backoff) and prints only what is new.
 aloha profile [ACCOUNT] [--posts|--photos|--videos|--tagged|--collections]
 aloha profile edit [--name] [--bio] [--avatar FILE] [--header FILE] [--field "k=v"]... [--locked]
 aloha follow|unfollow|block|unblock|mute|unmute ACCOUNT
+aloha muted | blocked
+aloha report POST...|ACCOUNT [--category C] [--comment TEXT] [--rule ID] [--forward]
 aloha followers|following [ACCOUNT]
 aloha lists list | show | create | rename | delete | add | remove
 aloha tags followed | follow TAG | unfollow TAG
