@@ -6,7 +6,8 @@ Follow a feed or your Activities live, until Ctrl-C
 Print new posts (or Activities) as they arrive, until you press Ctrl-C.
 
 It uses the server's live stream when there is one and otherwise checks
-every 30 seconds. With --json every event is one line of JSON (NDJSON):
+every 30 seconds. After a lost connection it keeps trying, and shows what was
+posted in the meantime. With --json every event is one line of JSON (NDJSON):
 {"event":"update","payload":{…post…}}, "notification", "delete",
 "status.update", and "error" lines when a check failed.
 
