@@ -132,7 +132,7 @@ func getPage(c *api.Client, path string, q url.Values, out any) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	if err := json.Unmarshal(raw, out); err != nil {
+	if err := api.Unmarshal(raw, out); err != nil {
 		return "", err
 	}
 	return r.Next(), nil

@@ -67,7 +67,7 @@ every 30 seconds. With --json every event is one line of JSON (NDJSON):
 			}
 			for ev := range events {
 				if app.Flags.JSON {
-					if _, err := app.Out.Write(append(ev.NDJSON(), '\n')); err != nil {
+					if _, err := app.Out.Write(append(app.termJSON(ev.NDJSON()), '\n')); err != nil {
 						return err
 					}
 					continue

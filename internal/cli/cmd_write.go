@@ -382,7 +382,7 @@ func (a *App) printPosted(raw json.RawMessage, st *api.Status, sched *api.Schedu
 	if u == "" {
 		u = st.URI
 	}
-	a.Printf("Posted: %s\n", a.Theme().Link.Render(u))
+	a.Printf("Posted: %s\n", a.Theme().Link.Render(render.CleanLine(u)))
 	a.remember("status", []string{string(st.ID)})
 	return nil
 }
@@ -601,7 +601,7 @@ func (a *App) editInEditor(ctx context.Context, in *PostInput, acct *store.Accou
 			var st api.Status
 			if _, err := c.Get(ctx, "/api/v1/statuses/"+url.PathEscape(in.InReplyTo), nil, &st); err == nil {
 				txt := render.HTMLToText(st.Shown().Content, false).Body
-				fmt.Fprintf(&foot, "#\n# Replying to %s (@%s):\n", render.CleanLine(st.Shown().Account.Name()), st.Shown().Account.Acct)
+				fmt.Fprintf(&foot, "#\n# Replying to %s (@%s):\n", render.CleanLine(st.Shown().Account.Name()), render.CleanLine(st.Shown().Account.Acct))
 				for _, l := range strings.Split(txt, "\n") {
 					fmt.Fprintf(&foot, "#   %s\n", l)
 				}
@@ -910,7 +910,7 @@ func newActionCmd(app *App, act postAction) *cobra.Command {
 				raws = append(raws, r.Body)
 				if !app.Flags.JSON {
 					sh := st.Shown()
-					app.Printf("%s %s\n", done, app.Theme().Faint.Render(fmt.Sprintf("@%s: %s", sh.Account.Acct, excerpt(sh, 50))))
+					app.Printf("%s %s\n", done, app.Theme().Faint.Render(fmt.Sprintf("@%s: %s", render.CleanLine(sh.Account.Acct), excerpt(sh, 50))))
 				}
 			}
 			if app.Flags.JSON {

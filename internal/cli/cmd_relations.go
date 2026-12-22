@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/alohasocial/cli/internal/api"
+	"github.com/alohasocial/cli/internal/render"
 )
 
 func init() {
@@ -110,7 +111,7 @@ func newRelationCmd(app *App, r relationAction) *cobra.Command {
 				if r.use == "mute" && duration != "" && duration != "0" {
 					extra = " for " + duration
 				}
-				app.Printf("%s %s%s\n", done, app.Theme().Bold.Render("@"+ac.Acct), extra)
+				app.Printf("%s %s%s\n", done, app.Theme().Bold.Render("@"+render.CleanLine(ac.Acct)), extra)
 			}
 			if app.Flags.JSON {
 				if len(raws) == 1 {

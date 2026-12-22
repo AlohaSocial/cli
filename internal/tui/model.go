@@ -302,7 +302,7 @@ func errText(err error) string {
 	if errors.As(err, &ae) && ae.Status == 401 {
 		return "the sign-in has ended: run `aloha login` again"
 	}
-	return err.Error()
+	return render.CleanLine(err.Error())
 }
 
 func (m *Model) findView(id int) *listView {

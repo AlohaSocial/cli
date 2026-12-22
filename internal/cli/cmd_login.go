@@ -17,6 +17,7 @@ import (
 
 	"github.com/alohasocial/cli/internal/api"
 	"github.com/alohasocial/cli/internal/auth"
+	"github.com/alohasocial/cli/internal/render"
 	"github.com/alohasocial/cli/internal/store"
 )
 
@@ -232,9 +233,9 @@ func (a *App) deviceLogin(ctx context.Context, c *api.Client, info *api.ServerIn
 	t := a.Theme()
 	mins := int(dc.ExpiresIn) / 60
 	fmt.Fprintf(a.Err, "\nTo sign in, open  %s\nand enter the code  %s   %s\n",
-		t.Link.Render(dc.VerificationURI), t.Heading.Render(dc.UserCode), t.Faint.Render(fmt.Sprintf("(expires in %d minutes)", mins)))
+		t.Link.Render(render.CleanLine(dc.VerificationURI)), t.Heading.Render(render.CleanLine(dc.UserCode)), t.Faint.Render(fmt.Sprintf("(expires in %d minutes)", mins)))
 	if dc.VerificationURIComplete != "" {
-		fmt.Fprintf(a.Err, "\nOr open this link, which has the code in it:\n  %s\n", t.Link.Render(dc.VerificationURIComplete))
+		fmt.Fprintf(a.Err, "\nOr open this link, which has the code in it:\n  %s\n", t.Link.Render(render.CleanLine(dc.VerificationURIComplete)))
 		if !noQR && isTTY(a.Err) && !a.Flags.Plain {
 			fmt.Fprintln(a.Err)
 			qrterminal.GenerateWithConfig(dc.VerificationURIComplete, qrterminal.Config{
@@ -273,7 +274,7 @@ func (a *App) loginNextcloud(ctx context.Context, acct *store.Account, noQR bool
 		return err
 	}
 	t := a.Theme()
-	fmt.Fprintf(a.Err, "\nTo give Aloha Social CLI access to your Nextcloud, open\n  %s\nand grant access.\n", t.Link.Render(lf.Login))
+	fmt.Fprintf(a.Err, "\nTo give Aloha Social CLI access to your Nextcloud, open\n  %s\nand grant access.\n", t.Link.Render(render.CleanLine(lf.Login)))
 	if !noQR && isTTY(a.Err) && !a.Flags.Plain {
 		fmt.Fprintln(a.Err)
 		qrterminal.GenerateHalfBlock(lf.Login, qrterminal.L, a.Err)
@@ -509,7 +510,7 @@ func newAccountCmd(app *App) *cobra.Command {
 				return app.PrintJSON(raw)
 			}
 			t := app.Theme()
-			app.Printf("%s %s\n", t.Bold.Render(me.Name()), t.Handle.Render("@"+me.Acct+" on "+acct.Info.Domain))
+			app.Printf("%s %s\n", t.Bold.Render(render.CleanLine(me.Name())), t.Handle.Render("@"+render.CleanLine(me.Acct)+" on "+acct.Info.Domain))
 			kind := acct.Info.Software
 			if acct.Info.IsAloha {
 				kind = "Aloha Social"

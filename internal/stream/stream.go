@@ -265,13 +265,13 @@ func makeEvent(event string, payload json.RawMessage) (Event, bool) {
 	switch event {
 	case "update", "status.update":
 		var st api.Status
-		if json.Unmarshal(payload, &st) != nil {
+		if api.Unmarshal(payload, &st) != nil {
 			return Event{}, false
 		}
 		ev.Status = &st
 	case "notification":
 		var n api.Notification
-		if json.Unmarshal(payload, &n) != nil {
+		if api.Unmarshal(payload, &n) != nil {
 			return Event{}, false
 		}
 		ev.Notification = &n

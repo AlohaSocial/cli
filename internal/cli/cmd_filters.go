@@ -183,7 +183,7 @@ func newFiltersCmd(app *App) *cobra.Command {
 			if app.Flags.JSON {
 				return app.PrintJSON(r.Body)
 			}
-			app.Printf("Added the filter %s (id %s).\n", app.Theme().Bold.Render(f.Title), f.ID)
+			app.Printf("Added the filter %s (id %s).\n", app.Theme().Bold.Render(render.CleanLine(f.Title)), f.ID)
 			return nil
 		},
 	}

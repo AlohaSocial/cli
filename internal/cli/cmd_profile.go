@@ -125,7 +125,7 @@ func newProfileCmd(app *App) *cobra.Command {
 				return err
 			}
 			var full api.Account
-			if err := json.Unmarshal(r.Body, &full); err != nil {
+			if err := api.Unmarshal(r.Body, &full); err != nil {
 				return err
 			}
 			var rel *api.Relationship

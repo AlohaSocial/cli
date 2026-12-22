@@ -189,7 +189,7 @@ func (a *App) listID(ctx context.Context, ref string) (string, string, error) {
 	}
 	for _, l := range lists {
 		if string(l.ID) == ref || strings.EqualFold(l.Title, ref) {
-			return string(l.ID), l.Title, nil
+			return string(l.ID), render.CleanLine(l.Title), nil
 		}
 	}
 	return "", "", &ExitError{Code: ExitNotFound, Err: fmt.Errorf("no list %q (see `aloha lists list`)", ref)}

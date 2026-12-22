@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/alohasocial/cli/internal/api"
+	"github.com/alohasocial/cli/internal/render"
 )
 
 func init() {
@@ -54,7 +55,7 @@ func newListsCmd(app *App) *cobra.Command {
 				if l.Exclusive {
 					extra = " · hidden from My Feed"
 				}
-				app.Printf("%s  %s%s\n", t.Bold.Render(l.Title), t.Faint.Render("id "+string(l.ID)), t.Faint.Render(extra))
+				app.Printf("%s  %s%s\n", t.Bold.Render(render.CleanLine(l.Title)), t.Faint.Render("id "+string(l.ID)), t.Faint.Render(extra))
 			}
 			return nil
 		},
@@ -100,7 +101,7 @@ func newListsCmd(app *App) *cobra.Command {
 			if app.Flags.JSON {
 				return app.PrintJSON(r.Body)
 			}
-			app.Printf("Made the list %s (id %s). Add people with `aloha lists add %q @someone`.\n", app.Theme().Bold.Render(l.Title), l.ID, l.Title)
+			app.Printf("Made the list %s (id %s). Add people with `aloha lists add %q @someone`.\n", app.Theme().Bold.Render(render.CleanLine(l.Title)), l.ID, l.Title)
 			return nil
 		},
 	}
@@ -227,7 +228,7 @@ func newTagsCmd(app *App) *cobra.Command {
 			}
 			t := app.Theme()
 			for _, tg := range page.Items {
-				app.Printf("%s%s\n", t.Tag.Render("#"+tg.Name), t.Faint.Render(tagUse(&tg)))
+				app.Printf("%s%s\n", t.Tag.Render("#"+render.CleanLine(tg.Name)), t.Faint.Render(tagUse(&tg)))
 			}
 			return nil
 		},

@@ -137,7 +137,7 @@ func (r *Response) Decode(v any) error {
 		*raw = append((*raw)[:0], r.Body...)
 		return nil
 	}
-	if err := json.Unmarshal(r.Body, v); err != nil {
+	if err := Unmarshal(r.Body, v); err != nil {
 		return fmt.Errorf("the server's answer could not be read: %w", err)
 	}
 	return nil
@@ -405,7 +405,7 @@ var ErrNoNextcloud = errors.New("this needs the Nextcloud sign-in: run `aloha lo
 func makeError(r *Response) *Error {
 	e := &Error{Status: r.Status, URL: r.URL, Body: r.Body}
 	var obj map[string]any
-	if json.Unmarshal(r.Body, &obj) == nil {
+	if Unmarshal(r.Body, &obj) == nil {
 		for _, k := range []string{"error_description", "error", "message"} {
 			if s, ok := obj[k].(string); ok && s != "" {
 				if e.Message == "" {
@@ -423,7 +423,7 @@ func makeError(r *Response) *Error {
 			e.SetupURL = s
 		}
 	} else if len(r.Body) > 0 && len(r.Body) < 300 && !bytes.Contains(r.Body, []byte("<")) {
-		e.Message = strings.TrimSpace(string(r.Body))
+		e.Message = strings.TrimSpace(StripControls(string(r.Body)))
 	}
 	if r.Status == http.StatusTooManyRequests {
 		if s := r.Header.Get("Retry-After"); s != "" {

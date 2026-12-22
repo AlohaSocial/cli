@@ -276,9 +276,9 @@ func newRequestsCmd(app *App) *cobra.Command {
 						continue
 					}
 					if path == "authorize" {
-						app.Printf("@%s can now follow you.\n", ac.Acct)
+						app.Printf("@%s can now follow you.\n", render.CleanLine(ac.Acct))
 					} else {
-						app.Printf("Rejected the request from @%s.\n", ac.Acct)
+						app.Printf("Rejected the request from @%s.\n", render.CleanLine(ac.Acct))
 					}
 				}
 				return nil
