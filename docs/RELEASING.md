@@ -31,5 +31,5 @@ makes the release fail.
 3. Read the draft release, then publish it soon: the Homebrew, Scoop and winget
    descriptions are pushed by the workflow and point at files that can be
    downloaded only from then on.
-4. After the first release, take the "No release has been tagged yet" note out
-   of the README, and any install command that does not work yet.
+4. Update the version in the README's macOS download command. Add Homebrew,
+   Scoop and winget to its install table once they work.

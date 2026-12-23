@@ -154,20 +154,32 @@ $ aloha mod domain-blocks add bad.example --severity suspend
 
 ## Install
 
-| Platform | Command |
-|---|---|
-| macOS, Linux (Homebrew) | `brew install alohasocial/tap/aloha` |
-| Windows | `winget install AlohaSocial.CLI` or `scoop bucket add alohasocial https://github.com/alohasocial/scoop-bucket && scoop install aloha` |
-| Debian, Ubuntu, Fedora, … | `.deb` and `.rpm` packages on the [releases page](https://github.com/alohasocial/cli/releases) |
-| Anywhere with Go | `go install github.com/alohasocial/cli/cmd/aloha@latest` |
+Every [release](https://github.com/alohasocial/cli/releases/latest) has these files, for Intel (`amd64`) and ARM (`arm64`):
 
-Every release has binaries for macOS, Linux and Windows on Intel and ARM,
-with man pages and shell completions (bash, zsh, fish), checksums, an SBOM
-and Sigstore signatures.
+| Platform | File | How |
+|---|---|---|
+| macOS | `aloha_…_darwin_arm64.tar.gz` (Apple Silicon) or `…_darwin_amd64.tar.gz` (Intel) | see below |
+| Windows | `aloha_…_windows_amd64.zip` or `…_windows_arm64.zip` | unpack it and put `aloha.exe` in a folder on your `PATH` |
+| Debian, Ubuntu | `aloha_…_linux_amd64.deb` or `…_arm64.deb` | `sudo apt install ./aloha_…_linux_amd64.deb` |
+| Fedora | `aloha_…_linux_amd64.rpm` or `…_arm64.rpm` | `sudo dnf install ./aloha_…_linux_amd64.rpm` |
+| Any other Linux | `aloha_…_linux_amd64.tar.gz` or `…_arm64.tar.gz` | unpack it and put `aloha` in a folder on your `PATH` |
+| Anywhere with Go | | `go install github.com/alohasocial/cli/cmd/aloha@latest` |
+
+On a Mac, download it in the terminal:
+
+```console
+$ curl -fL https://github.com/AlohaSocial/cli/releases/download/v1.0.0/aloha_1.0.0_darwin_arm64.tar.gz | tar xz aloha
+$ sudo mkdir -p /usr/local/bin && sudo mv aloha /usr/local/bin/
+```
 
 > [!NOTE]
-> No release has been tagged yet. Until then, build from source: `go install github.com/alohasocial/cli/cmd/aloha@latest`
-> or `git clone` and `make build`.
+> The macOS and Windows programs are not signed with a developer certificate yet.
+> macOS blocks `aloha` if you download it with a browser; allow it under *System Settings →
+> Privacy & Security*, or use the commands above. Windows may ask before the first
+> start: choose *More info*, then *Run anyway*.
+
+The archives also hold man pages and shell completions (bash, zsh, fish). Each release has
+checksums with a Sigstore signature, and an SBOM for every archive.
 
 ## Sign in
 
@@ -180,7 +192,7 @@ $ aloha login cloud.example.com
 Open the link on any device, check the code and approve it. That's all.
 
 > [!NOTE]
-> Signing in with a code needs an Aloha Social release newer than 0.24.1, or
+> Signing in with a code needs Aloha Social 1.0.0 or later on the server, or
 > another server that offers it. On older ones `aloha login` uses a browser on the same machine;
 > `aloha login --help` says how to do that over SSH.
 
