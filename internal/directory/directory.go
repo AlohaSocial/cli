@@ -20,6 +20,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -154,7 +155,7 @@ type keySet struct {
 // the directory cannot be reached, the list kept in st is used as long as it
 // is not too old.
 func (c *Client) Fetch(ctx context.Context, st *State) (*List, error) {
-	keys, keysErr := c.verifyKeys(st.Keys)
+	keys, keysErr := c.verifyKeys(st.Keys, true)
 	if keysErr != nil {
 		st.Keys, st.KeysETag = nil, ""
 	}
@@ -162,7 +163,7 @@ func (c *Client) Fetch(ctx context.Context, st *State) (*List, error) {
 	if err != nil {
 		keysErr = err
 	} else if body != nil {
-		fresh, err := c.verifyKeys(body)
+		fresh, err := c.verifyKeys(body, false)
 		switch {
 		case err != nil:
 			keysErr = err
@@ -174,14 +175,14 @@ func (c *Client) Fetch(ctx context.Context, st *State) (*List, error) {
 		return nil, keysErr
 	}
 
-	kept, err := c.verifyServers(st.Servers, keys)
+	kept, err := c.verifyServers(st.Servers, keys, true)
 	if err != nil {
 		st.Servers, st.ServersETag = nil, ""
 	}
 	body, tag, err = c.get(ctx, "servers.json", st.ServersETag)
 	if err == nil && body != nil {
 		var fresh *List
-		if fresh, err = c.verifyServers(body, keys); err == nil {
+		if fresh, err = c.verifyServers(body, keys, false); err == nil {
 			switch {
 			case kept == nil || fresh.serial > kept.serial:
 				kept, st.Servers, st.ServersETag = fresh, body, tag
@@ -254,7 +255,9 @@ func (c *Client) get(ctx context.Context, name, tag string) ([]byte, string, err
 }
 
 // open checks an envelope's signature against keys and only then reads the payload.
-func (c *Client) open(raw []byte, keys map[string]ed25519.PublicKey, list string, into any) (*header, error) {
+// A kept file's date was judged when it was accepted: a clock set back since must
+// not drop it, and with it the serial that keeps older files out.
+func (c *Client) open(raw []byte, keys map[string]ed25519.PublicKey, list string, kept bool, into any) (*header, error) {
 	var env envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return nil, fmt.Errorf("the directory's %s list cannot be read: %w", list, err)
@@ -282,7 +285,7 @@ func (c *Client) open(raw []byte, keys map[string]ed25519.PublicKey, list string
 	if h.List != list || h.Version != 1 {
 		return nil, fmt.Errorf("the directory's %s list has an unknown format", list)
 	}
-	if h.IssuedAt.After(c.now().Add(clockSkew)) {
+	if !kept && h.IssuedAt.After(c.now().Add(clockSkew)) {
 		return nil, fmt.Errorf("the directory's %s list is dated in the future; is this machine's clock right?", list)
 	}
 	if err := json.Unmarshal(payload, into); err != nil {
@@ -291,7 +294,7 @@ func (c *Client) open(raw []byte, keys map[string]ed25519.PublicKey, list string
 	return &h, nil
 }
 
-func (c *Client) verifyKeys(raw []byte) (*keySet, error) {
+func (c *Client) verifyKeys(raw []byte, kept bool) (*keySet, error) {
 	if len(raw) == 0 {
 		return nil, errors.New("no directory keys yet")
 	}
@@ -314,7 +317,7 @@ func (c *Client) verifyKeys(raw []byte) (*keySet, error) {
 			NotAfter  *time.Time `json:"not_after"`
 		} `json:"keys"`
 	}
-	h, err := c.open(raw, roots, "keys", &p)
+	h, err := c.open(raw, roots, "keys", kept, &p)
 	if err != nil {
 		return nil, err
 	}
@@ -331,16 +334,17 @@ func (c *Client) verifyKeys(raw []byte) (*keySet, error) {
 }
 
 // hostname is a plain host name: what may follow https:// without surprises.
-var hostname = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z0-9]$`)
+// An IP address is none; its last part is a number.
+var hostname = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
-func (c *Client) verifyServers(raw []byte, keys *keySet) (*List, error) {
+func (c *Client) verifyServers(raw []byte, keys *keySet, kept bool) (*List, error) {
 	if len(raw) == 0 {
 		return nil, errors.New("no server list yet")
 	}
 	var p struct {
 		Entries []json.RawMessage `json:"entries"`
 	}
-	h, err := c.open(raw, keys.keys, "servers", &p)
+	h, err := c.open(raw, keys.keys, "servers", kept, &p)
 	if err != nil {
 		return nil, err
 	}
@@ -352,12 +356,24 @@ func (c *Client) verifyServers(raw []byte, keys *keySet) (*List, error) {
 			continue
 		}
 		s.Domain = strings.ToLower(s.Domain)
+		for _, link := range []*string{&s.TermsURL, &s.PrivacyURL, &s.Operator.Website} {
+			*link = webPage(*link)
+		}
 		if s.Name == "" {
 			s.Name = s.Domain
 		}
 		l.Servers = append(l.Servers, s)
 	}
 	return l, nil
+}
+
+// webPage is link when it leads to a host over https, and "" otherwise.
+func webPage(link string) string {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	return link
 }
 
 func decode(s string) ([]byte, error) {

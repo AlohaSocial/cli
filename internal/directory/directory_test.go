@@ -136,3 +136,53 @@ func TestOffer(t *testing.T) {
 		t.Errorf("offered %q", got)
 	}
 }
+
+// A clock set back must not make this machine forget how new its lists were.
+func TestClockSetBackKeepsTheSerials(t *testing.T) {
+	d := directorytest.New(t)
+	st := &directory.State{}
+	d.Set("servers.json", directorytest.Servers("list-a", 7, time.Now(), entry("new.example", "listed", "open", "some")))
+	if _, err := d.Client().Fetch(context.Background(), st); err != nil {
+		t.Fatal(err)
+	}
+	c := d.Client()
+	yesterday := time.Now().Add(-24 * time.Hour)
+	c.Now = func() time.Time { return yesterday }
+	d.Set("servers.json", directorytest.Servers("list-a", 6, yesterday, entry("delisted.example", "listed", "open", "some")))
+	l, err := c.Fetch(context.Background(), st)
+	if err != nil || domains(l.Servers) != "new.example" {
+		t.Errorf("%+v %v", l, err)
+	}
+}
+
+// Without its last key, the list is dropped rather than kept.
+func TestRevokingTheOnlyKeyDropsTheList(t *testing.T) {
+	d := directorytest.New(t, entry("one.example", "listed", "open", "some"))
+	st := &directory.State{}
+	if _, err := d.Client().Fetch(context.Background(), st); err != nil {
+		t.Fatal(err)
+	}
+	d.Set("keys.json", directorytest.Keys(2, nil, "list-a"))
+	if l, err := d.Client().Fetch(context.Background(), st); err == nil {
+		t.Errorf("still used %+v", l)
+	}
+}
+
+func TestEntriesThatLeadElsewhere(t *testing.T) {
+	good := entry("good.example", "listed", "open", "some")
+	good["terms_url"] = "http://good.example/terms"
+	good["privacy_url"] = "https://good.example@other.example/"
+	good["operator"] = map[string]any{"website": "https://operator.example/"}
+	d := directorytest.New(t, good,
+		entry("192.168.1.20", "listed", "open", "some"),
+		entry("one.example/path", "listed", "open", "some"),
+		entry("one.example:8443", "listed", "open", "some"),
+		entry("localhost", "listed", "open", "some"))
+	l, err := d.Client().Fetch(context.Background(), &directory.State{})
+	if err != nil || domains(l.Servers) != "good.example" {
+		t.Fatalf("%+v %v", l, err)
+	}
+	if s := l.Servers[0]; s.TermsURL != "" || s.PrivacyURL != "" || s.Operator.Website != "https://operator.example/" {
+		t.Errorf("links: %q %q %q", s.TermsURL, s.PrivacyURL, s.Operator.Website)
+	}
+}
