@@ -39,6 +39,14 @@ thread beside it. Press ? inside for the keys; they are the web app's
 				return usageErr("`aloha tui` needs a terminal")
 			}
 			ctx := cmd.Context()
+			if app.canWelcome() {
+				if err := app.welcome(ctx, app.signInHere(ctx)); err != nil {
+					return err
+				}
+				if app.isNew() {
+					return nil // looked around and left
+				}
+			}
 			c, acct, err := app.Client(ctx)
 			if err != nil {
 				return err

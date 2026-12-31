@@ -5,6 +5,9 @@ Sign in to a server
 
 Sign in to an Aloha Social or Mastodon-compatible server.
 
+Without SERVER, a machine nobody has signed in on yet shows the ways to get
+started, with a list of servers that offer free accounts.
+
 By default you get a short code to approve in any browser, on any device,
 so this works over SSH. --browser opens a browser on this machine instead.
 --admin asks for the moderation scopes; those always go through the browser,

@@ -4,10 +4,10 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -41,6 +41,9 @@ func newLoginCmd(app *App) *cobra.Command {
 		Short: "Sign in to a server",
 		Long: `Sign in to an Aloha Social or Mastodon-compatible server.
 
+Without SERVER, a machine nobody has signed in on yet shows the ways to get
+started, with a list of servers that offer free accounts.
+
 By default you get a short code to approve in any browser, on any device,
 so this works over SSH. --browser opens a browser on this machine instead.
 --admin asks for the moderation scopes; those always go through the browser,
@@ -62,47 +65,50 @@ there and open the address it prints on your own computer.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			server := ""
-			if len(args) == 1 {
-				server = args[0]
-			}
-			if server == "" && nextcloud {
-				return app.loginNextcloud(ctx, nil, noQR)
-			}
-			if server == "" {
-				if !app.InIsTTY() {
-					return usageErr("which server? `aloha login SERVER`")
+			signIn := func(server string) error {
+				scopes := scopes
+				if scopes == "" {
+					scopes = defaultScopes
 				}
-				fmt.Fprint(app.Err, "Server address: ")
-				line, _ := bufio.NewReader(app.In).ReadString('\n')
-				server = strings.TrimSpace(line)
-				if server == "" {
-					return usageErr("no server given")
+				if admin {
+					scopes += " " + adminScopes
 				}
-			}
-			if scopes == "" {
-				scopes = defaultScopes
-			}
-			if admin {
-				scopes += " " + adminScopes
-				browser = true
-			}
-			acct, err := app.login(ctx, server, scopes, admin, browser, noQR, port)
-			if err != nil {
-				return err
-			}
-			if nextcloud {
-				return app.loginNextcloud(ctx, acct, noQR)
-			}
-			if acct.Info.IsAloha && app.InIsTTY() && app.OutIsTTY() && !app.Flags.Quiet {
-				fmt.Fprint(app.Err, "\nAlso sign in to Nextcloud, for attaching from your Files and for drafts on all your devices? [y/N] ")
-				line, _ := bufio.NewReader(app.In).ReadString('\n')
-				if a := strings.ToLower(strings.TrimSpace(line)); a == "y" || a == "yes" {
+				acct, err := app.login(ctx, server, scopes, admin, browser || admin, noQR, port)
+				if err != nil {
+					return err
+				}
+				if nextcloud {
 					return app.loginNextcloud(ctx, acct, noQR)
 				}
-				app.Info("You can do that later with `aloha login --nextcloud`.")
+				if acct.Info.IsAloha && app.InIsTTY() && app.OutIsTTY() && !app.Flags.Quiet {
+					answer, err := app.ask(ctx, "\nAlso sign in to Nextcloud, for attaching from your Files and for drafts on all your devices? [y/N] ")
+					if err != nil && !errors.Is(err, io.EOF) {
+						return err
+					}
+					if a := strings.ToLower(answer); a == "y" || a == "yes" {
+						return app.loginNextcloud(ctx, acct, noQR)
+					}
+					app.Info("You can do that later with `aloha login --nextcloud`.")
+				}
+				return nil
 			}
-			return nil
+			switch {
+			case len(args) == 1:
+				return signIn(args[0])
+			case nextcloud:
+				return app.loginNextcloud(ctx, nil, noQR)
+			case !app.InIsTTY():
+				return usageErr("which server? `aloha login SERVER`, or `aloha servers` to find one")
+			case app.isNew():
+				return app.welcome(ctx, signIn)
+			}
+			server, err := app.ask(ctx, "Server address: ")
+			if errors.Is(err, io.EOF) || server == "" {
+				return usageErr("no server given")
+			} else if err != nil {
+				return err
+			}
+			return signIn(server)
 		},
 	}
 	f := cmd.Flags()
@@ -426,7 +432,7 @@ func newAccountCmd(app *App) *cobra.Command {
 				return app.PrintJSON(rows)
 			}
 			if len(cfg.Accounts) == 0 {
-				app.Info("No accounts. Sign in with `aloha login SERVER`.")
+				app.Info("No accounts. Run `aloha` to get started, or `aloha login SERVER`.")
 				return nil
 			}
 			t := app.Theme()

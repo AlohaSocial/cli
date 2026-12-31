@@ -32,6 +32,8 @@ type Options struct {
 	SlowDown bool
 	// Deny makes the device flow end with access_denied.
 	Deny bool
+	// Signup is the sign-up page to offer, relative to the server.
+	Signup string
 }
 
 // Server is a running fake.
@@ -282,6 +284,10 @@ func (s *Server) instance(w http.ResponseWriter) {
 			"urls":     map[string]any{"streaming": ""},
 			"statuses": map[string]any{"max_characters": 500, "max_media_attachments": 4},
 		},
+	}
+	if s.Opts.Signup != "" {
+		inst["contact"] = map[string]any{"email": "hello@example.org"}
+		inst["registrations"] = map[string]any{"enabled": true, "url": s.URL + s.Opts.Signup}
 	}
 	if !s.Opts.Mastodon {
 		inst["api_versions"] = map[string]any{"mastodon": 3, "aloha_social": 1}
