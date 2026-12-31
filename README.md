@@ -48,7 +48,7 @@ One small binary, no runtime, works over SSH.
   Aloha Social server: posting, replying, liking, saving and deleting.
 - **It's made for moderators.** Reports, account actions, domain blocks and trends
   can all be handled from the terminal.
-- **It's Aloha Social all the way.** For you, Photos, Videos, Collections, Statistics,
+- **It's Aloha Social all the way.** For you, Photos, Videos, Shorts, Collections, Statistics,
   On this day, account backups and attachments straight from your Files.
 
 ## A quick tour
@@ -127,7 +127,9 @@ $ aloha tui
 
 On a wide terminal the thread opens beside the feed; on a narrow one it takes
 its place. Pictures are described by their alt text; `v` opens them. The feed
-is checked for new posts once a minute.
+is checked for new posts once a minute. The sidebar has the web app's places:
+My Feed, For you, Local, Global, Photos, Videos, Shorts, Activities, Direct
+messages and Discover, then your lists and tags.
 
 Outside the full-screen client, commands such as `aloha feed` and `aloha show`
 draw pictures inline in kitty, Ghostty, iTerm2, WezTerm and Sixel terminals.

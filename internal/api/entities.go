@@ -5,6 +5,7 @@ package api
 
 import (
 	"encoding/json"
+	"net/url"
 	"strconv"
 	"time"
 )
@@ -121,7 +122,37 @@ type Meta struct {
 		Width    int     `json:"width"`
 		Height   int     `json:"height"`
 		Duration float64 `json:"duration"`
+		Aspect   float64 `json:"aspect"`
 	} `json:"original"`
+	Width    float64 `json:"width"`
+	Height   float64 `json:"height"`
+	Duration float64 `json:"duration"`
+	Aspect   float64 `json:"aspect"`
+}
+
+// measure is the length in seconds and the width-to-height ratio, 0 where the
+// server does not say.
+func (m *Meta) measure() (duration, aspect float64) {
+	if m == nil {
+		return 0, 0
+	}
+	duration, aspect = m.Duration, m.Aspect
+	w, h := m.Width, m.Height
+	if o := m.Original; o != nil {
+		if o.Width > 0 && o.Height > 0 {
+			w, h = float64(o.Width), float64(o.Height)
+		}
+		if duration <= 0 {
+			duration = o.Duration
+		}
+		if o.Aspect > 0 {
+			aspect = o.Aspect
+		}
+	}
+	if w > 0 && h > 0 {
+		aspect = w / h
+	}
+	return duration, aspect
 }
 
 // Attachment is a picture, video, audio file or document.
@@ -260,6 +291,41 @@ func (s *Status) Shown() *Status {
 		return s.Reblog
 	}
 	return s
+}
+
+// What counts as a short, as on the server: a single video of at most three
+// minutes that is no wider than it is high.
+const (
+	shortMaxSeconds = 180
+	shortMaxAspect  = 1.0
+)
+
+// IsShort says whether the post is a short video. known is false when the
+// video's length or size is missing, so nobody can tell.
+func (s *Status) IsShort() (short, known bool) {
+	ms := s.Shown().MediaAttachments
+	if len(ms) != 1 || ms[0].Type != "video" {
+		return false, true
+	}
+	duration, aspect := ms[0].Meta.measure()
+	if duration > shortMaxSeconds || aspect > shortMaxAspect {
+		return false, true
+	}
+	known = duration > 0 && aspect > 0
+	return known, known
+}
+
+// ShortsFeed narrows a timeline to the Shorts: the parameters to ask with and
+// what to keep of the answer. Aloha Social narrows itself since 1.0; an older
+// one ignores only_short and sends every post with media. Other servers send
+// everything, and a video they do not describe is left out.
+func ShortsFeed(aloha bool) (url.Values, func(*Status) bool) {
+	q := url.Values{"only_media": {"true"}}
+	if !aloha {
+		return q, func(s *Status) bool { short, _ := s.IsShort(); return short }
+	}
+	q.Set("only_short", "true")
+	return q, func(s *Status) bool { short, known := s.IsShort(); return short || !known }
 }
 
 // FilterResult is one of the viewer's filters that matched a post. The server

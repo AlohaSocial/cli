@@ -196,7 +196,7 @@ aloha account list | use NAME | remove NAME | whoami
 
 ### Reading
 ```
-aloha feed [my|foryou|local|global|photos|videos] [--limit N] [--since ID] [--max ID] [--all]
+aloha feed [my|foryou|local|global|photos|videos|shorts] [--scope my|local|global] [--limit N] [--since ID] [--max ID] [--all]
 aloha feed tag TAG | list NAME|ID | bluesky FEED
 aloha show POST                 # the post with its thread (ancestors + replies)
 aloha thread POST               # only the replies, as a tree
@@ -309,7 +309,7 @@ commands when stdin is not a TTY).
 
 ## 9. TUI (`aloha tui`)
 
-- **Layout**: a sidebar (My Feed, For you, Local, Global, Photos, Videos,
+- **Layout**: a sidebar (My Feed, For you, Local, Global, Photos, Videos, Shorts,
   Activities with an unread count, Direct messages, Discover, lists, followed tags)
   and the timeline. On wide terminals (≥ 140 columns) a third pane shows the
   open thread. Narrow terminals show one pane with a breadcrumb.
@@ -378,7 +378,10 @@ Commands that are Aloha-only (For you via `/api/v1/timelines/interests`, Photos 
 Videos with server-side `only_media`, Collections, Statistics, memories, backup,
 break-reminder setting, Bluesky feeds, Nextcloud extras) are hidden from `help`
 and the TUI on other servers. Called anyway, they exit with 7 and a one-line
-explanation. Photos and Videos fall back to client-side filtering, as in the Qt app.
+explanation. Photos, Videos and Shorts fall back to client-side filtering, as in the
+Qt app. Shorts are asked for with `only_short` (Aloha Social 1.0); the rule is the
+server's: a single video of at most three minutes, no wider than it is high. The
+24-hour shorts (`/api/v1/stories`) are not in the CLI.
 Mastodon-only features that Aloha lacks are detected per route (a 404 or 501 from a stub
 becomes exit 7, not a crash).
 

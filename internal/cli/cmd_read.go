@@ -59,7 +59,7 @@ type FeedSource struct {
 	Path      string
 	Query     url.Values
 	AlohaOnly bool
-	// Filter keeps only some posts (client-side Photos/Videos on other servers).
+	// Filter keeps only some posts (client-side Photos, Videos and Shorts on other servers).
 	Filter func(*api.Status) bool
 	// Context is where the viewer's own filters apply: api.FilterHome or api.FilterPublic.
 	Context string
@@ -71,12 +71,17 @@ func ResolveFeed(ctx context.Context, a *App, acct *store.Account, args []string
 	if err != nil {
 		return nil, err
 	}
-	// As in Mastodon's own clients, lists count as the home feed.
-	fs.Context = api.FilterPublic
-	if fs.Path == "/api/v1/timelines/home" || fs.Path == "/api/v1/timelines/interests" || strings.HasPrefix(fs.Path, "/api/v1/timelines/list/") {
-		fs.Context = api.FilterHome
-	}
+	fs.Context = feedContext(fs.Path)
 	return fs, nil
+}
+
+// feedContext is where the viewer's filters apply in a feed. As in Mastodon's
+// own clients, lists count as the home feed.
+func feedContext(path string) string {
+	if path == "/api/v1/timelines/home" || path == "/api/v1/timelines/interests" || strings.HasPrefix(path, "/api/v1/timelines/list/") {
+		return api.FilterHome
+	}
+	return api.FilterPublic
 }
 
 func resolveFeed(ctx context.Context, a *App, acct *store.Account, args []string, scope string) (*FeedSource, error) {
@@ -144,6 +149,14 @@ func resolveFeed(ctx context.Context, a *App, acct *store.Account, args []string
 			}
 		}
 		return fs, nil
+	case "shorts":
+		fs := scoped("Shorts")
+		q, filter := api.ShortsFeed(acct.Info.IsAloha)
+		for k, v := range q {
+			fs.Query[k] = v
+		}
+		fs.Filter = filter
+		return fs, nil
 	case "tag", "hashtag":
 		if err := need(2); err != nil {
 			return nil, err
@@ -174,7 +187,7 @@ func resolveFeed(ctx context.Context, a *App, acct *store.Account, args []string
 		tag := strings.TrimPrefix(kind, "#")
 		return &FeedSource{Title: "#" + tag, Path: "/api/v1/timelines/tag/" + url.PathEscape(tag)}, nil
 	}
-	return nil, usageErr("unknown feed %q: use my, foryou, local, global, photos, videos, tag TAG, list NAME, bluesky FEED or link URL", kind)
+	return nil, usageErr("unknown feed %q: use my, foryou, local, global, photos, videos, shorts, tag TAG, list NAME, bluesky FEED or link URL", kind)
 }
 
 // listID finds a list by id or (case-insensitive) title.
@@ -195,17 +208,34 @@ func (a *App) listID(ctx context.Context, ref string) (string, string, error) {
 	return "", "", &ExitError{Code: ExitNotFound, Err: fmt.Errorf("no list %q (see `aloha lists list`)", ref)}
 }
 
+const scopeUsage = "for photos, videos and shorts: my, local or global"
+
+// completeFirst offers words for the first argument in the shell's completion.
+func completeFirst(words ...string) func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+	return func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+		if len(args) > 0 {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
+		return words, cobra.ShellCompDirectiveNoFileComp
+	}
+}
+
+func completeScope(cmd *cobra.Command) {
+	_ = cmd.RegisterFlagCompletionFunc("scope", cobra.FixedCompletions([]string{"my", "local", "global"}, cobra.ShellCompDirectiveNoFileComp))
+}
+
 func newFeedCmd(app *App) *cobra.Command {
 	var lo listOpts
 	var scope string
 	cmd := &cobra.Command{
-		Use:     "feed [my|foryou|local|global|photos|videos|tag TAG|list NAME|bluesky FEED|link URL]",
+		Use:     "feed [my|foryou|local|global|photos|videos|shorts|tag TAG|list NAME|bluesky FEED|link URL]",
 		Aliases: []string{"timeline", "tl"},
 		Short:   "Read a feed (My Feed by default)",
 		Example: `  aloha feed
   aloha feed foryou -n 5
   aloha feed local
   aloha feed photos --scope global
+  aloha feed shorts
   aloha feed tag nextcloud
   aloha feed list "Close friends"
   aloha feed --json | jq -r '.[].url'`,
@@ -225,7 +255,7 @@ func newFeedCmd(app *App) *cobra.Command {
 			q := lo.query(src.Query)
 			want := lo.limit
 			fetch := lo.limit
-			if src.Filter != nil {
+			if src.Filter != nil && !acct.Info.IsAloha {
 				fetch = lo.limit * 4
 			}
 			page, err := fetchList[api.Status](ctx, c, src.Path, q, fetch, lo.all)
@@ -248,7 +278,9 @@ func newFeedCmd(app *App) *cobra.Command {
 		},
 	}
 	lo.add(cmd)
-	cmd.Flags().StringVar(&scope, "scope", "my", "for photos and videos: my, local or global")
+	cmd.Flags().StringVar(&scope, "scope", "my", scopeUsage)
+	cmd.ValidArgsFunction = completeFirst("my", "foryou", "local", "global", "photos", "videos", "shorts", "tag", "list", "bluesky", "link")
+	completeScope(cmd)
 	return cmd
 }
 

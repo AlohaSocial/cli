@@ -11,6 +11,7 @@ import (
 
 	"github.com/alohasocial/cli/internal/api"
 	"github.com/alohasocial/cli/internal/render"
+	"github.com/alohasocial/cli/internal/store"
 	"github.com/alohasocial/cli/internal/stream"
 )
 
@@ -21,14 +22,16 @@ func init() {
 func newWatchCmd(app *App) *cobra.Command {
 	var interval time.Duration
 	var noStream bool
+	var scope string
 	cmd := &cobra.Command{
-		Use:   "watch [my|local|global|activities|tag TAG|list NAME]",
+		Use:   "watch [my|local|global|photos|videos|shorts|activities|tag TAG|list NAME]",
 		Short: "Follow a feed or your Activities live, until Ctrl-C",
 		Long: `Print new posts (or Activities) as they arrive, until you press Ctrl-C.
 
 It uses the server's live stream when there is one and otherwise checks
-every 30 seconds. After a lost connection it keeps trying, and shows what was
-posted in the meantime. With --json every event is one line of JSON (NDJSON):
+every 30 seconds; Photos, Videos and Shorts are always checked that way.
+After a lost connection it keeps trying, and shows what was posted in the
+meantime. With --json every event is one line of JSON (NDJSON):
 {"event":"update","payload":{…post…}}, "notification", "delete",
 "status.update", and "error" lines when a check failed.`,
 		Example: `  aloha watch
@@ -41,7 +44,7 @@ posted in the meantime. With --json every event is one line of JSON (NDJSON):
 			if err != nil {
 				return err
 			}
-			src, title, err := watchSource(cmd, app, args)
+			src, title, err := watchSource(cmd, app, acct, args, scope)
 			if err != nil {
 				return err
 			}
@@ -63,6 +66,8 @@ posted in the meantime. With --json every event is one line of JSON (NDJSON):
 			switch src.Kind {
 			case stream.Home, stream.List:
 				filter = api.FilterHome
+			case stream.Feed:
+				filter = feedContext(src.Path)
 			case stream.Notifications:
 				filter = api.FilterNotifications
 			}
@@ -99,10 +104,13 @@ posted in the meantime. With --json every event is one line of JSON (NDJSON):
 	}
 	cmd.Flags().DurationVar(&interval, "interval", 30*time.Second, "how often to check when there is no live stream")
 	cmd.Flags().BoolVar(&noStream, "poll", false, "do not use the live stream; check every --interval")
+	cmd.Flags().StringVar(&scope, "scope", "my", scopeUsage)
+	cmd.ValidArgsFunction = completeFirst("my", "local", "global", "photos", "videos", "shorts", "activities", "tag", "list")
+	completeScope(cmd)
 	return cmd
 }
 
-func watchSource(cmd *cobra.Command, app *App, args []string) (stream.Source, string, error) {
+func watchSource(cmd *cobra.Command, app *App, acct *store.Account, args []string, scope string) (stream.Source, string, error) {
 	kind := "my"
 	if len(args) > 0 {
 		kind = strings.ToLower(args[0])
@@ -120,6 +128,12 @@ func watchSource(cmd *cobra.Command, app *App, args []string) (stream.Source, st
 		return stream.Source{Kind: stream.Local}, "Local", nil
 	case "global", "federated":
 		return stream.Source{Kind: stream.Public}, "Global", nil
+	case "photos", "videos", "shorts":
+		fs, err := ResolveFeed(cmd.Context(), app, acct, args, scope)
+		if err != nil {
+			return stream.Source{}, "", err
+		}
+		return stream.Source{Kind: stream.Feed, Path: fs.Path, Query: fs.Query, Filter: fs.Filter}, fs.Title, nil
 	case "activities", "notifications", "activity":
 		return stream.Source{Kind: stream.Notifications}, "Activities", nil
 	case "tag", "hashtag":
@@ -142,5 +156,5 @@ func watchSource(cmd *cobra.Command, app *App, args []string) (stream.Source, st
 		tag := strings.TrimPrefix(kind, "#")
 		return stream.Source{Kind: stream.Hashtag, Tag: tag}, "#" + tag, nil
 	}
-	return stream.Source{}, "", usageErr("unknown feed %q: use my, local, global, activities, tag TAG or list NAME", kind)
+	return stream.Source{}, "", usageErr("unknown feed %q: use my, local, global, photos, videos, shorts, activities, tag TAG or list NAME", kind)
 }

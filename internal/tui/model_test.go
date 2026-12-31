@@ -176,6 +176,31 @@ func TestInitLoadsFeedAndSidebar(t *testing.T) {
 	}
 }
 
+// The sidebar has the web app's order.
+func TestPlacesOrder(t *testing.T) {
+	order := func(ps []Place) string {
+		var out []string
+		for _, p := range ps {
+			out = append(out, p.Title)
+		}
+		return strings.Join(out, ", ")
+	}
+	aloha := basePlaces(&store.Account{Info: api.ServerInfo{IsAloha: true, ForYou: true}})
+	if got := order(aloha); got != "My Feed, For you, Local, Global, Photos, Videos, Shorts, Activities, Direct messages, Discover" {
+		t.Errorf("Aloha Social: %s", got)
+	}
+	other := basePlaces(&store.Account{})
+	if got := order(other); got != "My Feed, Local, Global, Photos, Videos, Shorts, Activities, Direct messages, Discover" {
+		t.Errorf("other server: %s", got)
+	}
+	if q := aloha[6].Query; q.Get("only_short") != "true" || q.Get("only_media") != "true" {
+		t.Errorf("Shorts ask with %v", q)
+	}
+	if q := other[5].Query; q.Has("only_short") || other[5].Filter == nil {
+		t.Errorf("Shorts on another server: %v, filter set %v", q, other[5].Filter != nil)
+	}
+}
+
 func TestMoveAndLike(t *testing.T) {
 	m := newTestModel(t, 150, 40, false)
 	press(t, m, "j")

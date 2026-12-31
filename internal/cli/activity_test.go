@@ -292,6 +292,45 @@ func TestWatchActivitiesPolls(t *testing.T) {
 	}
 }
 
+// TestWatchShorts follows the Shorts: the narrowed timeline is polled, and a
+// post that is no short is not reported even if the server sends it.
+func TestWatchShorts(t *testing.T) {
+	e := newEnv(t, mocktest.Options{})
+	const path = "/api/v1/timelines/public"
+	e.srv.Stub("GET", path, 200, []any{videoPost("5", 1080, 1920, 20)})
+	app, out, errb := newTestApp("")
+	root := NewRoot(app)
+	root.SetArgs([]string{"watch", "shorts", "--scope", "local", "--json", "--interval", "20ms"})
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- root.ExecuteContext(ctx) }()
+	calls := func(n int) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); e.srv.CallsTo("GET", path) < n; time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("only %d polls", e.srv.CallsTo("GET", path))
+			}
+		}
+	}
+	calls(1)
+	e.srv.Stub("GET", path, 200, []any{videoPost("7", 1920, 1080, 20), videoPost("6", 1080, 1920, 20), videoPost("5", 1080, 1920, 20)})
+	calls(e.srv.CallsTo("GET", path) + 2)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("watch: %v (%s)", err, errb.String())
+	}
+	if n := strings.Count(out.String(), "\n"); n != 1 || !strings.Contains(out.String(), "video 6") {
+		t.Errorf("want only the new short, got\n%s", out.String())
+	}
+	if q := e.srv.Last("GET", path).Query; q.Get("only_short") != "true" || q.Get("local") != "true" {
+		t.Errorf("asked with %v", q)
+	}
+	if !strings.Contains(errb.String(), "no live updates for this feed") {
+		t.Errorf("stderr %q", errb.String())
+	}
+}
+
 func TestWatchSourceErrors(t *testing.T) {
 	e := newEnv(t, mocktest.Options{})
 	if _, stderr, code := e.run("", "watch", "everything"); code != ExitUsage || !strings.Contains(stderr, "unknown feed") {

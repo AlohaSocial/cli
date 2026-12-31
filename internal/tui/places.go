@@ -32,7 +32,7 @@ type Place struct {
 	Path    string
 	Query   url.Values
 	Section string // caption the place is grouped under ("Lists", "Tags")
-	// Filter keeps only some posts (client-side Photos/Videos on other servers).
+	// Filter keeps only some posts (client-side Photos, Videos and Shorts on other servers).
 	Filter func(*api.Status) bool
 }
 
@@ -95,7 +95,9 @@ func basePlaces(acct *store.Account) []Place {
 		photos.Filter = hasMedia("image", "gifv", "video")
 		videos.Filter = hasMedia("video", "gifv")
 	}
-	ps = append(ps, photos, videos,
+	shorts := Place{Kind: PlaceFeed, Title: "Shorts", Path: "/api/v1/timelines/home"}
+	shorts.Query, shorts.Filter = api.ShortsFeed(aloha)
+	ps = append(ps, photos, videos, shorts,
 		Place{Kind: PlaceActivities, Title: "Activities", Path: "/api/v1/notifications"},
 		Place{Kind: PlaceMessages, Title: "Direct messages", Path: "/api/v1/conversations"},
 		Place{Kind: PlaceDiscover, Title: "Discover"},

@@ -4,7 +4,7 @@
 Read a feed (My Feed by default)
 
 ```
-aloha feed [my|foryou|local|global|photos|videos|tag TAG|list NAME|bluesky FEED|link URL] [flags]
+aloha feed [my|foryou|local|global|photos|videos|shorts|tag TAG|list NAME|bluesky FEED|link URL] [flags]
 ```
 
 Aliases: `timeline`, `tl`
@@ -16,6 +16,7 @@ Aliases: `timeline`, `tl`
   aloha feed foryou -n 5
   aloha feed local
   aloha feed photos --scope global
+  aloha feed shorts
   aloha feed tag nextcloud
   aloha feed list "Close friends"
   aloha feed --json | jq -r '.[].url'
@@ -27,7 +28,7 @@ Aliases: `timeline`, `tl`
       --all            follow pagination and fetch everything
   -n, --limit int      how many items to show (default 20)
       --max string     only items older than this id
-      --scope string   for photos and videos: my, local or global (default "my")
+      --scope string   for photos, videos and shorts: my, local or global (default "my")
       --since string   only items newer than this id
 ```
 

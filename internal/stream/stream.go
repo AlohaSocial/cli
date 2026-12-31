@@ -48,6 +48,9 @@ const (
 	Public        = "public"
 	Hashtag       = "hashtag"
 	List          = "list"
+	// Feed is a narrowed timeline (Photos, Videos, Shorts). There is no
+	// stream for one, so it is always polled.
+	Feed = "feed"
 )
 
 // Source is what to follow.
@@ -55,6 +58,12 @@ type Source struct {
 	Kind string // one of the constants above
 	Tag  string // for Hashtag
 	List string // for List
+
+	// For Feed: the timeline's route and parameters, and what to keep of it
+	// (nil: everything).
+	Path   string
+	Query  url.Values
+	Filter func(*api.Status) bool
 }
 
 // Event is one thing that happened.
@@ -133,8 +142,10 @@ func Open(ctx context.Context, c *api.Client, info api.ServerInfo, src Source, o
 	f := &follower{c: c, src: src, opt: opt, ch: make(chan Event, 16), seen: map[string]bool{}}
 	go func() {
 		defer close(f.ch)
-		if opt.NoStreaming || info.Streaming == "" {
-			if !opt.NoStreaming {
+		if opt.NoStreaming || info.Streaming == "" || src.Kind == Feed {
+			if src.Kind == Feed {
+				opt.Info("There are no live updates for this feed; checking every " + opt.PollInterval.String() + ".")
+			} else if !opt.NoStreaming {
 				opt.Info("This server offers no live updates; checking every " + opt.PollInterval.String() + ".")
 			}
 			f.poll(ctx, time.Time{})
@@ -454,6 +465,15 @@ func restPath(src Source) (string, url.Values, error) {
 			return "", nil, errors.New("no list given")
 		}
 		return "/api/v1/timelines/list/" + url.PathEscape(src.List), url.Values{}, nil
+	case Feed:
+		if src.Path == "" {
+			return "", nil, errors.New("no feed given")
+		}
+		q := url.Values{}
+		for k, v := range src.Query {
+			q[k] = append([]string(nil), v...)
+		}
+		return src.Path, q, nil
 	}
 	return "", nil, fmt.Errorf("unknown stream %q", src.Kind)
 }
@@ -553,7 +573,11 @@ func (f *follower) catchUp(ctx context.Context) error {
 		if !f.remember(it.id) || !primed {
 			continue
 		}
-		if ev, ok := makeEvent(f.event(), it.raw); ok && !f.send(ctx, ev) {
+		ev, ok := makeEvent(f.event(), it.raw)
+		if !ok || f.src.Filter != nil && ev.Status != nil && !f.src.Filter(ev.Status) {
+			continue
+		}
+		if !f.send(ctx, ev) {
 			return ctx.Err()
 		}
 	}

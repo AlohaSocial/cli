@@ -172,6 +172,8 @@ func TestRWFeedSources(t *testing.T) {
 		{[]string{"feed", "list", "close", "FRIENDS"}, "/api/v1/timelines/list/7", nil},
 		{[]string{"feed", "photos"}, "/api/v1/timelines/home", map[string]string{"only_media": "true", "media_type": "visual"}},
 		{[]string{"feed", "videos", "--scope", "local"}, "/api/v1/timelines/public", map[string]string{"only_media": "true", "only_video": "true", "local": "true"}},
+		{[]string{"feed", "shorts"}, "/api/v1/timelines/home", map[string]string{"only_media": "true", "only_short": "true", "only_video": ""}},
+		{[]string{"feed", "shorts", "--scope", "global", "--max", "104"}, "/api/v1/timelines/public", map[string]string{"only_short": "true", "local": "", "max_id": "104"}},
 		{[]string{"feed", "--max", "104", "--since", "100"}, "/api/v1/timelines/home", map[string]string{"max_id": "104", "since_id": "100"}},
 		{[]string{"saved"}, "/api/v1/bookmarks", nil},
 		{[]string{"liked"}, "/api/v1/favourites", nil},
@@ -188,6 +190,52 @@ func TestRWFeedSources(t *testing.T) {
 			if q.Get(k) != v {
 				t.Errorf("%v: %s=%q, want %q", c.args, k, q.Get(k), v)
 			}
+		}
+	}
+}
+
+// videoPost is a post with one video of the given size and length.
+func videoPost(id string, w, h int, seconds float64) map[string]any {
+	st := mocktest.Status(id, mocktest.Aiko, "<p>video "+id+"</p>", "2026-12-16T09:00:00Z")
+	st["media_attachments"] = []any{map[string]any{"id": "m" + id, "type": "video", "url": "https://cloud.example/media/" + id + ".mp4",
+		"meta": map[string]any{"original": map[string]any{"width": w, "height": h, "duration": seconds}}}}
+	return st
+}
+
+// Another server knows no only_short, and an Aloha Social from before 1.0
+// ignores it: both answer with every kind of post, and only shorts are shown.
+func TestRWShortsWithoutServerSupport(t *testing.T) {
+	unmeasured := videoPost("4", 0, 0, 0)
+	posts := []any{videoPost("6", 1080, 1920, 30), videoPost("5", 1920, 1080, 30), unmeasured,
+		mocktest.Timeline()[0], videoPost("3", 1080, 1920, 600), videoPost("2", 720, 720, 180)}
+	for _, c := range []struct {
+		opts mocktest.Options
+		want string
+	}{{mocktest.Options{Mastodon: true}, "6,2"}, {mocktest.Options{}, "6,4,2"}} {
+		e := newEnv(t, c.opts)
+		e.srv.Stub("GET", "/api/v1/timelines/home", 200, posts)
+		var got []struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(e.rwOK("", "feed", "shorts", "--json")), &got); err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, g := range got {
+			ids = append(ids, g.ID)
+		}
+		if strings.Join(ids, ",") != c.want {
+			t.Errorf("%+v: got %v, want %s", c.opts, ids, c.want)
+		}
+	}
+}
+
+func TestRWFeedCompletion(t *testing.T) {
+	e := newEnv(t, mocktest.Options{})
+	for args, want := range map[string]string{"feed ": "shorts", "watch ": "shorts", "feed shorts --scope ": "local"} {
+		out := e.rwOK("", append([]string{"__complete"}, strings.Split(args, " ")...)...)
+		if !strings.Contains("\n"+out, "\n"+want+"\n") {
+			t.Errorf("completing %q offers\n%s", args, out)
 		}
 	}
 }
