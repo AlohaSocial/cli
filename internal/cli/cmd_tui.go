@@ -6,6 +6,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 
@@ -64,10 +65,24 @@ thread beside it. Press ? inside for the keys; they are the web app's
 					return other.Client(ctx)
 				},
 				Post: func(ctx context.Context, c *api.Client, r tui.PostRequest) (*api.Status, error) {
-					in := &PostInput{Text: r.Text, SpoilerText: r.SpoilerText, Visibility: r.Visibility,
-						InReplyTo: r.InReplyTo, Quote: r.Quote, Media: r.Media}
-					_, st, _, err := app.SendPost(ctx, c, in)
+					_, st, _, err := app.SendPost(ctx, c, postInput(r))
 					return st, err
+				},
+				SaveDraft: func(acct *store.Account, r tui.PostRequest) (string, error) {
+					d := newDraft(acct.Name, postInput(r))
+					err := store.SaveDraft(app.Paths.State, d)
+					return draftRef(d.ID), err
+				},
+				SyncDrafts: func(ctx context.Context, c *api.Client, acct *store.Account) error {
+					if !syncsDrafts(c, acct) {
+						return nil
+					}
+					ctx, cancel := context.WithTimeout(ctx, draftSyncTime)
+					defer cancel()
+					if _, _, err := app.runDraftSync(ctx, c, acct, draftSyncIdle); err != nil && !errors.Is(err, context.Canceled) {
+						return errors.New(explainDraftSync(err))
+					}
+					return nil
 				},
 				RunCLI: func(ctx context.Context, account string, args []string) (string, error) {
 					exe, err := os.Executable()
@@ -87,4 +102,9 @@ thread beside it. Press ? inside for the keys; they are the web app's
 	}
 	cmd.Flags().BoolVar(&noMouse, "no-mouse", false, "do not capture the mouse (lets the terminal select text)")
 	return cmd
+}
+
+func postInput(r tui.PostRequest) *PostInput {
+	return &PostInput{Text: r.Text, SpoilerText: r.SpoilerText, Visibility: r.Visibility,
+		InReplyTo: r.InReplyTo, Quote: r.Quote, Media: r.Media}
 }

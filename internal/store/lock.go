@@ -47,12 +47,21 @@ func AcquireLock(ctx context.Context, dir, name string) (*Lock, error) {
 		}
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("another aloha process is renewing the sign-in (%s): %w", path, ctx.Err())
+			return nil, fmt.Errorf("another aloha process holds the lock %s: %w", path, ctx.Err())
 		case <-time.After(delay):
 		}
 		if delay < 250*time.Millisecond {
 			delay *= 2
 		}
+	}
+}
+
+// Touch tells the other processes that the holder is alive. Whoever holds a
+// lock for longer than StaleAfter calls it now and then.
+func (l *Lock) Touch() {
+	if l != nil {
+		now := time.Now()
+		_ = os.Chtimes(l.path, now, now)
 	}
 }
 

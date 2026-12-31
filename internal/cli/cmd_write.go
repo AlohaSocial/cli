@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -60,6 +61,13 @@ type PostInput struct {
 	Language    string
 	Sensitive   bool
 	ScheduleAt  time.Time
+	// PollHideTotals hides the votes until the poll has ended.
+	PollHideTotals bool
+	// IdempotencyKey names this post; sent twice with the same key it is
+	// posted once. SendPost makes one when there is none.
+	IdempotencyKey string
+	// Extra are more fields for the server, by their names in the API.
+	Extra map[string]any
 }
 
 type postFlags struct {
@@ -87,7 +95,7 @@ func (p *postFlags) add(cmd *cobra.Command, withReply bool) {
 	f.StringVar(&p.in.Language, "lang", "", "language of the post (ISO 639-1, e.g. de)")
 	f.StringVar(&p.schedule, "schedule", "", `publish later: "2026-12-24 09:00" (local time) or RFC 3339`)
 	f.BoolVar(&p.in.Sensitive, "sensitive", false, "mark the attachments as sensitive")
-	f.BoolVar(&p.draft, "draft", false, "keep it as a draft on this machine instead of posting")
+	f.BoolVar(&p.draft, "draft", false, "keep it as a draft instead of posting")
 }
 
 func (p *postFlags) finish() error {
@@ -298,14 +306,14 @@ func (a *App) composeAndPost(ctx context.Context, in *PostInput, args []string, 
 			return nil
 		}
 		in.Text = text
-		return a.keepingText(in, acct, a.publish(ctx, in, asDraft))
+		return a.keepingText(ctx, in, acct, a.publish(ctx, in, asDraft))
 	}
 	return a.publish(ctx, in, asDraft)
 }
 
 // keepingText saves what was written in the editor as a draft when err says
 // that it could not be posted: nobody should have to write a post twice.
-func (a *App) keepingText(in *PostInput, acct *store.Account, err error) error {
+func (a *App) keepingText(ctx context.Context, in *PostInput, acct *store.Account, err error) error {
 	if err == nil || strings.TrimSpace(in.Text) == "" {
 		return err
 	}
@@ -315,18 +323,29 @@ func (a *App) keepingText(in *PostInput, acct *store.Account, err error) error {
 		fmt.Fprintf(a.Err, "Your text could not be kept as a draft (%v). Here it is:\n\n%s\n\n", serr, render.Clean(in.Text))
 		return err
 	}
-	fmt.Fprintf(a.Err, "Your text is kept as draft %s. Try again with `aloha drafts post %s`, or change it with `aloha drafts edit %s`.\n", d.ID, d.ID, d.ID)
+	fmt.Fprintf(a.Err, "Your text is kept as draft %s. Try again with `aloha drafts post %s`, or change it with `aloha drafts edit %s`.\n", d.ID, draftRef(d.ID), draftRef(d.ID))
+	a.syncKeptDraft(ctx, acct, err)
 	return err
 }
 
 // keepEdit saves the new text of an edit that the server did not take.
-func (a *App) keepEdit(text, id string, acct *store.Account) {
+func (a *App) keepEdit(ctx context.Context, text, id string, acct *store.Account, err error) {
 	d := newDraft(acct.Name, &PostInput{Text: text})
-	if err := store.SaveDraft(a.Paths.State, d); err != nil {
-		fmt.Fprintf(a.Err, "Your text could not be kept as a draft (%v). Here it is:\n\n%s\n\n", err, render.Clean(text))
+	if serr := store.SaveDraft(a.Paths.State, d); serr != nil {
+		fmt.Fprintf(a.Err, "Your text could not be kept as a draft (%v). Here it is:\n\n%s\n\n", serr, render.Clean(text))
 		return
 	}
 	fmt.Fprintf(a.Err, "Post %s is unchanged. Your new text is kept as draft %s (see `aloha drafts list`).\n", id, d.ID)
+	a.syncKeptDraft(ctx, acct, err)
+}
+
+// syncKeptDraft syncs after a draft was kept because of err, unless err says
+// that the server cannot be reached anyway.
+func (a *App) syncKeptDraft(ctx context.Context, acct *store.Account, err error) {
+	var ne *api.NetworkError
+	if !errors.As(err, &ne) {
+		a.syncDrafts(ctx, acct.Name)
+	}
 }
 
 // publish posts, schedules or (asDraft) stores a complete post.
@@ -354,7 +373,8 @@ func (a *App) publish(ctx context.Context, in *PostInput, asDraft bool) error {
 		if err := store.SaveDraft(a.Paths.State, d); err != nil {
 			return err
 		}
-		a.Printf("Draft %s kept on this machine. Post it with `aloha drafts post %s`.\n", d.ID, d.ID)
+		a.Printf("Draft %s kept. Post it with `aloha drafts post %s`.\n", d.ID, draftRef(d.ID))
+		a.syncDrafts(ctx, acct.Name)
 		return nil
 	}
 	if strings.TrimSpace(in.Text) == "" && len(in.Media)+len(in.FromFiles)+len(in.MediaIDs) == 0 {
@@ -471,13 +491,21 @@ func (a *App) SendPost(ctx context.Context, c *api.Client, in *PostInput) (json.
 		body["language"] = in.Language
 	}
 	if len(in.PollOptions) > 0 {
-		body["poll"] = map[string]any{"options": in.PollOptions, "expires_in": int(in.PollExpires.Seconds()), "multiple": in.PollMulti}
+		poll := map[string]any{"options": in.PollOptions, "expires_in": int(in.PollExpires.Seconds()), "multiple": in.PollMulti}
+		if in.PollHideTotals {
+			poll["hide_totals"] = true
+		}
+		body["poll"] = poll
 	}
+	maps.Copy(body, in.Extra)
 	if !in.ScheduleAt.IsZero() {
 		body["scheduled_at"] = in.ScheduleAt.UTC().Format(time.RFC3339)
 	}
+	if in.IdempotencyKey == "" {
+		in.IdempotencyKey = randomHex(16)
+	}
 	r, err := c.Do(ctx, api.Request{Method: http.MethodPost, Path: "/api/v1/statuses", JSON: body,
-		Header: http.Header{"Idempotency-Key": {randomHex(16)}}})
+		Header: http.Header{"Idempotency-Key": {in.IdempotencyKey}}})
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -712,7 +740,7 @@ func newEditCmd(app *App) *cobra.Command {
 			}
 			if err != nil {
 				if written {
-					app.keepEdit(*change.Text, id, acct)
+					app.keepEdit(ctx, *change.Text, id, acct, err)
 				}
 				return err
 			}
@@ -801,7 +829,7 @@ func newDeleteCmd(app *App) *cobra.Command {
 			r, err := c.Send(ctx, http.MethodDelete, "/api/v1/statuses/"+url.PathEscape(id), nil, &gone)
 			if err != nil {
 				if redraft {
-					return app.keepingText(in, acct, err)
+					return app.keepingText(ctx, in, acct, err)
 				}
 				return err
 			}
@@ -823,7 +851,7 @@ func newDeleteCmd(app *App) *cobra.Command {
 			if in.Text == "" {
 				in.Text = render.HTMLToText(st.Content, false).Body
 			}
-			return app.keepingText(in, acct, app.publish(ctx, in, false))
+			return app.keepingText(ctx, in, acct, app.publish(ctx, in, false))
 		},
 	}
 	cmd.Flags().BoolVar(&redraft, "redraft", false, "open the deleted text in your editor to post it again")

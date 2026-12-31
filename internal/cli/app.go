@@ -269,6 +269,11 @@ func (a *App) makeClient() (*api.Client, *store.Account, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	return a.clientFor(acct)
+}
+
+// clientFor makes the client for one signed-in account.
+func (a *App) clientFor(acct *store.Account) (*api.Client, *store.Account, error) {
 	c, err := api.New(acct.Info.APIBase)
 	if err != nil {
 		return nil, nil, err
@@ -351,7 +356,7 @@ func (t *tokenSource) Refresh(ctx context.Context, refused string) (bool, error)
 	defer cancel()
 	lock, err := store.AcquireLock(lctx, t.app.Paths.State, t.acct.Name)
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("another aloha process is renewing the sign-in: %w", err)
 	}
 	defer lock.Release()
 	// Another process may have renewed it while we waited.

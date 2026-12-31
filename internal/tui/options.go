@@ -36,6 +36,12 @@ type Options struct {
 	Switch func(ctx context.Context, name string) (*api.Client, *store.Account, error)
 	// Post publishes a new post (uploading local media first).
 	Post func(ctx context.Context, c *api.Client, r PostRequest) (*api.Status, error)
+	// SaveDraft keeps an unsent post on this machine and returns a short name
+	// for it. nil means that there are no drafts here.
+	SaveDraft func(acct *store.Account, r PostRequest) (string, error)
+	// SyncDrafts passes kept drafts on to the other devices of the account,
+	// when it is set up for that. It runs in the background.
+	SyncDrafts func(ctx context.Context, c *api.Client, acct *store.Account) error
 	// Open hands a URL to the system browser or viewer.
 	Open func(url string) error
 	// RunCLI runs `aloha ARGS…` for the account and returns its output.

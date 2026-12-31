@@ -47,6 +47,7 @@ type composer struct {
 	clean       string // what the form held when it opened
 	audienceSet bool   // the writer chose the audience
 	leaving     bool   // Esc was pressed once with unsent text
+	canKeep     bool   // the text can be kept as a draft
 }
 
 func newComposer(max int) *composer {
@@ -136,7 +137,11 @@ func (c *composer) mayLeave(key string) bool {
 		return true
 	}
 	c.leaving = true
-	c.err = "This is not sent yet: " + key + " again throws it away, ctrl+s sends it."
+	c.err = "This is not sent yet: " + key + " again throws it away, ctrl+s sends it"
+	if c.canKeep {
+		c.err += ", ctrl+d keeps it as a draft"
+	}
+	c.err += "."
 	return false
 }
 
@@ -268,6 +273,9 @@ func (c *composer) view(m *Model, w int) string {
 		b.WriteString(th.Muted.Render("Sending …") + "\n")
 	}
 	keys := "ctrl+s send · esc cancel · ctrl+e editor · ctrl+w warning · ctrl+o audience · ctrl+t attach · tab next field"
+	if c.canKeep {
+		keys = strings.Replace(keys, " · esc", " · ctrl+d keep as draft · esc", 1)
+	}
 	if c.editID != "" {
 		keys = "ctrl+s save · esc cancel · ctrl+e editor · ctrl+w warning"
 	}

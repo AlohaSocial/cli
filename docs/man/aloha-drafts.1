@@ -1,12 +1,14 @@
 .TH "ALOHA-DRAFTS" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
 .SH NAME
-aloha-drafts \- Posts kept on this machine: list, edit, post, delete
+aloha-drafts \- Posts you have not sent yet: list, edit, post, delete, sync
 .SH SYNOPSIS
 .B aloha drafts [flags]
 .SH DESCRIPTION
-Drafts are kept on this machine, like in the other Aloha apps (they are
-not synced). Make one with `aloha post --draft`; an id prefix is enough
-to name it.
+Posts you have not sent yet. Make one with `aloha post --draft`; the start
+of its id is enough to name it.
+
+Drafts are kept on this machine. `aloha drafts connect` keeps them in your
+Nextcloud as well, so that they are the same here, on the web and in the apps.
 .SH GLOBAL OPTIONS
 .nf
   -a, --account string   account to use (user@server); the default is set with: aloha account use
@@ -21,4 +23,4 @@ to name it.
   -y, --yes              do not ask for confirmation
 .fi
 .SH SEE ALSO
-aloha(1), aloha-drafts-delete(1), aloha-drafts-edit(1), aloha-drafts-list(1), aloha-drafts-post(1)
+aloha(1), aloha-drafts-connect(1), aloha-drafts-delete(1), aloha-drafts-edit(1), aloha-drafts-list(1), aloha-drafts-post(1), aloha-drafts-sync(1)

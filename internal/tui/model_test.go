@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"net/http"
 	"net/http/httptest"
@@ -488,5 +489,63 @@ func TestReplyInheritsTheStricterAudience(t *testing.T) {
 	send(t, m, key("r"))
 	if m.composer == nil || m.composer.visibility != "private" {
 		t.Fatalf("composer %+v", m.composer)
+	}
+}
+
+func TestComposerKeepsADraft(t *testing.T) {
+	m := newTestModel(t, 100, 30, false)
+	ctrlD := tea.KeyMsg{Type: tea.KeyCtrlD}
+	send(t, m, key("n"))
+	if strings.Contains(m.View(), "ctrl+d") {
+		t.Error("offers drafts although there are none here")
+	}
+	send(t, m, key("esc"))
+
+	var kept []PostRequest
+	saveErr, syncErr := errors.New("disk full"), error(nil)
+	synced := 0
+	m.opts.SaveDraft = func(acct *store.Account, r PostRequest) (string, error) {
+		if acct.Name != "kenji@example.org" {
+			t.Errorf("account %q", acct.Name)
+		}
+		if saveErr != nil {
+			return "", saveErr
+		}
+		kept = append(kept, r)
+		return "6f9619ff", nil
+	}
+	m.opts.SyncDrafts = func(context.Context, *api.Client, *store.Account) error { synced++; return syncErr }
+
+	send(t, m, key("n"))
+	send(t, m, ctrlD)
+	if m.composer == nil || !strings.Contains(m.View(), "nothing to keep") {
+		t.Fatal("kept an empty draft")
+	}
+	send(t, m, key("Later"))
+	send(t, m, key("esc"))
+	if !strings.Contains(m.composer.err, "ctrl+d keeps it as a draft") {
+		t.Errorf("hint %q", m.composer.err)
+	}
+	send(t, m, ctrlD)
+	if m.composer == nil || m.composer.text.Value() != "Later" || !strings.Contains(m.composer.err, "disk full") {
+		t.Fatal("the text went although it could not be kept")
+	}
+	saveErr = nil
+	_, cmd := m.Update(ctrlD)
+	// on the disk and out of the way before anything goes over the network
+	if m.composer != nil || len(kept) != 1 || kept[0].Text != "Later" || synced != 0 || !strings.Contains(m.View(), "Kept as draft 6f9619ff") {
+		t.Fatalf("kept %+v, synced %d", kept, synced)
+	}
+	drive(t, m, cmd)
+	if synced != 1 {
+		t.Errorf("synced %d times", synced)
+	}
+
+	syncErr = errors.New("the server takes too long")
+	send(t, m, key("n"))
+	send(t, m, key("x"))
+	send(t, m, ctrlD)
+	if !strings.Contains(m.View(), "not synced: the server takes too long") {
+		t.Errorf("no word about the sync that failed:\n%s", m.View())
 	}
 }

@@ -11,7 +11,8 @@ so this works over SSH. --browser opens a browser on this machine instead.
 where Nextcloud asks for your password.
 
 --nextcloud adds a Nextcloud app password to an Aloha account, for attaching
-from your Files.
+from your Files and for the same drafts on all your devices (see
+`aloha drafts sync --help`).
 
 A server without the sign-in by code (Aloha Social 0.24 and older) uses a browser
 on this machine. Over SSH, forward a port for the answer: connect with
@@ -37,7 +38,7 @@ aloha login [SERVER] [flags]
 ```
       --admin           also ask for the moderation scopes (browser only)
       --browser         sign in with a browser on this machine
-      --nextcloud       add a Nextcloud app password, for attaching from your Files
+      --nextcloud       add a Nextcloud app password, for attaching from your Files and for syncing drafts
       --no-qr           do not draw a QR code for the sign-in link
       --port int        loopback port for --browser (default: any free port)
       --scopes string   OAuth scopes to ask for (default "read write follow push")

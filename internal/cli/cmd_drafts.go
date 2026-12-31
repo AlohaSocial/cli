@@ -5,9 +5,12 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,10 +30,12 @@ func newDraftsCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "drafts",
 		Aliases: []string{"draft"},
-		Short:   "Posts kept on this machine: list, edit, post, delete",
-		Long: `Drafts are kept on this machine, like in the other Aloha apps (they are
-not synced). Make one with ` + "`aloha post --draft`" + `; an id prefix is enough
-to name it.`,
+		Short:   "Posts you have not sent yet: list, edit, post, delete, sync",
+		Long: `Posts you have not sent yet. Make one with ` + "`aloha post --draft`" + `; the start
+of its id is enough to name it.
+
+Drafts are kept on this machine. ` + "`aloha drafts connect`" + ` keeps them in your
+Nextcloud as well, so that they are the same here, on the web and in the apps.`,
 	}
 	var all bool
 	list := &cobra.Command{
@@ -39,13 +44,19 @@ to name it.`,
 		Short:   "List drafts, newest first",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
 			account := ""
+			c, acct, clientErr := app.Client(ctx)
 			if !all {
-				_, acct, err := app.Client(cmd.Context())
-				if err != nil {
-					return err
+				if clientErr != nil {
+					return clientErr
 				}
 				account = acct.Name
+				app.syncDrafts(ctx, account)
+			} else if cfg, err := app.Config(); err == nil {
+				for _, n := range cfg.Names() {
+					app.syncDrafts(ctx, n)
+				}
 			}
 			ds, err := store.Drafts(app.Paths.State, account)
 			if err != nil {
@@ -56,6 +67,9 @@ to name it.`,
 					ds = []*store.Draft{}
 				}
 				return app.PrintJSON(ds)
+			}
+			if clientErr == nil && acct.Info.IsAloha && c.Nextcloud == nil && !acct.DraftSyncOff {
+				defer app.Info("Drafts are only on this machine; `aloha drafts connect` shares them with your other devices.")
 			}
 			if len(ds) == 0 {
 				app.Info("No drafts. Keep one with `aloha post --draft \"…\"`.")
@@ -70,7 +84,10 @@ to name it.`,
 				if d.InReplyToID != "" {
 					head += t.Faint.Render(" · reply")
 				}
-				if n := len(d.Media) + len(d.FromFiles) + len(d.MediaIDs); n > 0 {
+				if n := len(d.ThreadSegments); n > 0 {
+					head += t.Faint.Render(fmt.Sprintf(" · thread of %d", n+1))
+				}
+				if n := d.Attachments(); n > 0 {
 					head += t.Faint.Render(" · " + plural(int64(n), "attachment"))
 				}
 				if len(d.PollOptions) > 0 {
@@ -78,6 +95,9 @@ to name it.`,
 				}
 				if !d.ScheduleAt.IsZero() {
 					head += t.Faint.Render(" · for " + d.ScheduleAt.Local().Format("Mon Jan 2 2006, 15:04"))
+				}
+				if d.ConflictCopy {
+					head += t.Faint.Render(" · older version, changed on two devices")
 				}
 				app.Printf("%s\n", head)
 				txt := strings.Join(strings.Fields(d.Text), " ")
@@ -101,11 +121,16 @@ to name it.`,
 		Short: "Edit a draft in your editor",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			d, err := store.LoadDraft(app.Paths.State, args[0])
+			ctx := cmd.Context()
+			d, err := app.findDraft(ctx, args[0])
 			if err != nil {
-				return &ExitError{Code: ExitNotFound, Err: err}
+				return err
 			}
-			text, err := app.Editor(d.Text, scissors+"\n# Editing draft "+d.ID+" of "+d.Account+". Save and quit to keep it.\n", "draft.md")
+			foot := scissors + "\n# Editing draft " + d.ID + " of " + d.Account + ". Save and quit to keep it.\n"
+			if n := len(d.ThreadSegments); n > 0 {
+				foot += fmt.Sprintf("# It is the first post of a thread; the %s after it stay as they are.\n", plural(int64(n), "post"))
+			}
+			text, err := app.Editor(d.Text, foot, "draft.md")
 			if err != nil {
 				return err
 			}
@@ -113,11 +138,23 @@ to name it.`,
 				app.Info("No change.")
 				return nil
 			}
-			d.Text = text
-			if err := store.SaveDraft(app.Paths.State, d); err != nil {
+			// Other words are another post: with the old key the server would
+			// answer with one that an earlier attempt has left there.
+			d.Text, d.IdempotencyKey = text, store.NewID()
+			err = store.UpdateDraft(app.Paths.State, d, d.UpdatedAt)
+			if errors.Is(err, store.ErrDraftChanged) {
+				d.ID, d.OldID, d.IdempotencyKey, d.ConflictCopy = "", "", "", true
+				err = store.SaveDraft(app.Paths.State, d)
+				if err == nil {
+					app.Info("The draft was changed elsewhere while you were writing. Your version is kept beside it.")
+				}
+			}
+			if err != nil {
+				fmt.Fprintf(app.Err, "Your text could not be saved. Here it is:\n\n%s\n\n", render.Clean(text))
 				return err
 			}
 			app.Printf("Draft %s saved.\n", d.ID)
+			app.syncDrafts(ctx, d.Account)
 			return nil
 		},
 	})
@@ -129,18 +166,21 @@ to name it.`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			d, err := store.LoadDraft(app.Paths.State, args[0])
-			if err != nil {
-				return &ExitError{Code: ExitNotFound, Err: err}
-			}
 			c, acct, err := app.Client(ctx)
+			if err != nil {
+				return err
+			}
+			d, err := app.findDraft(ctx, args[0])
 			if err != nil {
 				return err
 			}
 			if d.Account != "" && d.Account != acct.Name {
 				return usageErr("draft %s belongs to %s; pass --account %s", d.ID, d.Account, d.Account)
 			}
-			in := draftInput(d)
+			in, err := draftInput(d)
+			if err != nil {
+				return err
+			}
 			if n, max := postLength(in.Text, in.SpoilerText), acct.Info.MaxCharacters; max > 0 && n > max {
 				return &ExitError{Code: ExitRefused, Err: fmt.Errorf("the draft has %d characters; this server takes %d", n, max)}
 			}
@@ -154,12 +194,21 @@ to name it.`,
 			if err != nil {
 				return err
 			}
-			if !keep {
-				if err := store.DeleteDraft(app.Paths.State, d.ID); err != nil {
-					app.Warn("posted, but the draft could not be deleted: %v", err)
-				}
+			if keep {
+				// posted again, it is to be another post
+				d.IdempotencyKey = store.NewID()
+				err = store.UpdateDraft(app.Paths.State, d, d.UpdatedAt)
+			} else {
+				err = store.RemoveDraft(app.Paths.State, d.ID, d.UpdatedAt)
 			}
-			return app.printPosted(raw, st, sched)
+			if errors.Is(err, store.ErrDraftChanged) {
+				app.Warn("posted, but the draft was changed meanwhile, so it is still there")
+			} else if err != nil {
+				app.Warn("posted, but the draft could not be updated: %v", err)
+			}
+			err = app.printPosted(raw, st, sched)
+			app.syncDrafts(ctx, d.Account)
+			return err
 		},
 	}
 	post.Flags().BoolVar(&now, "now", false, "post it now, even if the draft has a time to be published")
@@ -172,11 +221,15 @@ to name it.`,
 		Short:   "Delete drafts",
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
 			var ds []*store.Draft
-			for _, id := range args {
+			for i, id := range args {
 				d, err := store.LoadDraft(app.Paths.State, id)
+				if i == 0 || err != nil {
+					d, err = app.findDraft(ctx, id)
+				}
 				if err != nil {
-					return &ExitError{Code: ExitNotFound, Err: err}
+					return err
 				}
 				ds = append(ds, d)
 			}
@@ -193,21 +246,83 @@ to name it.`,
 				}
 				app.Printf("Deleted draft %s.\n", d.ID)
 			}
+			synced := map[string]bool{}
+			for _, d := range ds {
+				if !synced[d.Account] {
+					synced[d.Account] = true
+					app.syncDrafts(ctx, d.Account)
+				}
+			}
 			return nil
 		},
 	})
+	cmd.AddCommand(alohaOnly(newDraftsConnectCmd(app)), alohaOnly(newDraftsSyncCmd(app)))
 	return cmd
 }
 
-func draftInput(d *store.Draft) *PostInput {
+// draftInput is the post a draft becomes. A draft with something that this
+// client cannot post is refused: half of what was written must not go out.
+func draftInput(d *store.Draft) (*PostInput, error) {
+	refuse := func(why string) (*PostInput, error) {
+		return nil, &ExitError{Code: ExitRefused, Err: fmt.Errorf("draft %s %s; post it from the web or from an app", draftRef(d.ID), why)}
+	}
+	var o struct { // see package drafts for the names
+		ThreadPosition, ThreadIndex                                                          int
+		PollHideTotals, MarksAsAIGenerated                                                   bool
+		QuotePolicy, ReplyPolicy, PostAs, PlaceID, PlaceName, PlaceCountry, CardBackgroundID string
+		VideoTitle, VideoCategory, VideoLicence                                              string
+	}
+	if b, err := json.Marshal(d.OtherFields); err != nil || json.Unmarshal(b, &o) != nil {
+		return refuse("has something this version cannot read")
+	}
+	switch {
+	case len(d.ThreadSegments) > 0:
+		return refuse(fmt.Sprintf("is a thread of %d posts, which this client cannot send as one", len(d.ThreadSegments)+1))
+	case o.ThreadPosition > 0 || o.ThreadIndex > 0:
+		return refuse("is the rest of a thread that another device has begun to send")
+	case d.AttachmentsElsewhere > 0:
+		return refuse("has " + plural(int64(d.AttachmentsElsewhere), "attachment") + " that are only on the device it was written on")
+	case o.CardBackgroundID != "":
+		return refuse("is to be a picture card, which this client cannot draw")
+	case !slices.Contains([]string{"", "public", "unlisted", "private", "direct"}, d.Visibility):
+		return refuse("is for an audience this version does not know")
+	}
+	text := d.Text
+	if o.MarksAsAIGenerated {
+		text = markAsAI(text)
+	}
+	extra := map[string]any{}
+	for k, v := range map[string]string{"quote_approval_policy": o.QuotePolicy, "reply_policy": o.ReplyPolicy, "post_as": o.PostAs,
+		"place_id": o.PlaceID, "video_title": o.VideoTitle, "video_category": o.VideoCategory, "video_licence": o.VideoLicence} {
+		if v != "" {
+			extra[k] = v
+		}
+	}
+	if o.PlaceID == "" && o.PlaceName != "" {
+		extra["place_name"], extra["place_country"] = o.PlaceName, o.PlaceCountry
+	}
+	if len(d.PollOptions) > 0 && d.PollSeconds <= 0 {
+		d.PollSeconds = 24 * 60 * 60 // what every client takes when the draft does not say
+	}
 	return &PostInput{
-		Text: d.Text, SpoilerText: d.SpoilerText, Visibility: d.Visibility,
+		Text: text, SpoilerText: d.SpoilerText, Visibility: d.Visibility,
 		InReplyTo: d.InReplyToID, Quote: d.QuoteID, Media: d.Media, Alt: d.Alt,
 		Language: d.Language, Sensitive: d.Sensitive,
 		FromFiles: d.FromFiles, MediaIDs: d.MediaIDs, PollOptions: d.PollOptions,
 		PollExpires: time.Duration(d.PollSeconds) * time.Second, PollMulti: d.PollMulti,
-		ScheduleAt: d.ScheduleAt,
+		ScheduleAt: d.ScheduleAt, IdempotencyKey: d.IdempotencyKey, PollHideTotals: o.PollHideTotals, Extra: extra,
+	}, nil
+}
+
+// markAsAI adds the hashtag by which the server knows a post made with AI,
+// unless the text has one already.
+func markAsAI(text string) string {
+	for _, w := range strings.Fields(strings.ToLower(text)) {
+		if slices.Contains([]string{"#aigenerated", "#madewithai", "#ai", "#genai"}, w) {
+			return text
+		}
 	}
+	return strings.TrimSpace(strings.TrimSpace(text) + "\n\n#AIgenerated")
 }
 
 // newDraft is the opposite of draftInput: everything a post can carry.
@@ -218,6 +333,7 @@ func newDraft(account string, in *PostInput) *store.Draft {
 		Language: in.Language, Sensitive: in.Sensitive,
 		FromFiles: in.FromFiles, MediaIDs: in.MediaIDs, PollOptions: in.PollOptions,
 		PollSeconds: int(in.PollExpires.Seconds()), PollMulti: in.PollMulti, ScheduleAt: in.ScheduleAt,
+		IdempotencyKey: in.IdempotencyKey,
 	}
 }
 

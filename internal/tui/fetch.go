@@ -110,7 +110,8 @@ type (
 		text string
 		err  error
 	}
-	postedMsg struct {
+	draftsSyncedMsg struct{ err error }
+	postedMsg       struct {
 		st  *api.Status
 		err error
 	}

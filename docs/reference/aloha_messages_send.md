@@ -23,7 +23,7 @@ aloha messages send ACCOUNT... [-- TEXT|-] [flags]
 ```
       --alt stringArray                      description of the attachment at the same position (repeatable)
       --cw string                            content warning shown before the text
-      --draft                                keep it as a draft on this machine instead of posting
+      --draft                                keep it as a draft instead of posting
       --from-files aloha login --nextcloud   attach a file from your Files (needs aloha login --nextcloud)
       --lang string                          language of the post (ISO 639-1, e.g. de)
   -m, --media stringArray                    attach a picture, video, audio file or document (repeatable)

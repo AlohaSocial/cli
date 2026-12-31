@@ -38,7 +38,7 @@ the last listing you printed (for example `aloha favorite @3`).
 * [aloha collections](aloha_collections.md) — Collections: your own posts gathered under a title
 * [aloha delete](aloha_delete.md) — Delete one of your posts (--redraft: and write it again)
 * [aloha discover](aloha_discover.md) — What is being talked about: trending hashtags and posts, people to follow
-* [aloha drafts](aloha_drafts.md) — Posts kept on this machine: list, edit, post, delete
+* [aloha drafts](aloha_drafts.md) — Posts you have not sent yet: list, edit, post, delete, sync
 * [aloha edit](aloha_edit.md) — Edit one of your posts (opens your editor unless --text is given)
 * [aloha export](aloha_export.md) — Export one of your lists as CSV, the way other servers import it
 * [aloha favorite](aloha_favorite.md) — Favorite posts (`unfavorite` takes it back)

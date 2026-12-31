@@ -66,6 +66,7 @@ internal/auth/        app registration, device flow, loopback flow (PKCE),
                       refresh with cross-process lock, Nextcloud Login Flow v2
 internal/store/       config (TOML), keyring/file secrets, cache, local drafts,
                       "last listing" index for @N references
+internal/drafts/      draft sync: file format, merge rules, WebDAV folder
 internal/stream/      WebSocket streaming client, falls back to polling
 internal/render/      text, JSON and NDJSON renderers; HTML→text for post content
 internal/termimg/     kitty / iTerm2 / Sixel detection and encoding
@@ -152,9 +153,37 @@ server) runs Nextcloud **Login Flow v2**: `POST /index.php/login/v2`, print the
 login URL (same style as §5.3), poll until an app password is returned. That
 app password is stored next to the OAuth token. It is sent as HTTP Basic with
 `OCS-APIRequest: true` only to the routes that need it (Files/WebDAV, calendar
-import, Assistant). A command that needs it and does not have it says which
+import, Assistant, drafts). A command that needs it and does not have it says which
 login to run. `aloha logout` deletes the app password through Nextcloud's own
 endpoint.
+
+**Drafts.** The same app password lets the drafts travel. They are files in the
+account's own Nextcloud, `Aloha Social/Drafts/<UUID IN CAPITALS>.json`, in the
+format and with the merge rules every Aloha client shares (`internal/drafts`):
+
+- A draft has the same UUID everywhere. A deletion leaves a tombstone for 60
+  days, so that a device that was offline does not bring the draft back.
+- Changed on one side: the newer version wins. Changed on both: the newer one
+  stays the draft and the older is kept beside it as a copy. An edit outweighs
+  a deletion.
+- Writes carry `If-Match` or `If-None-Match`, so nothing is overwritten unseen.
+  A file of a later format, or one that cannot be read, is left alone; fields
+  this client does not know go back as they came.
+- What was last agreed on is remembered per account in the state directory: ids,
+  times and ETags, no text. `logout` keeps that record, and the drafts.
+
+`aloha drafts connect` asks for the app password, once and only when it is
+called; an account that has one syncs without asking. After that a sync runs
+before drafts are listed, edited or posted and after one is made, changed or
+deleted. It gives up after 5 seconds without an answer, warns on stderr and
+never changes the exit code of the command it goes with. One sync runs at a time
+per account, under a file lock. `aloha drafts sync` does it by hand,
+`--off`/`--on` turn it off and on again.
+
+A draft is posted with its own idempotency key, so one that is sent
+twice is posted once. One that cannot be posted whole (a thread, attachments that are only on
+another device, a picture card, an audience this version does not know) is
+refused with exit code 5.
 
 ### 5.8 Several accounts
 
@@ -170,7 +199,7 @@ endpoint.
 | Config (`config.toml`: accounts, defaults, UI options) | `$XDG_CONFIG_HOME/aloha` (default `~/.config/aloha`) | `%AppData%\aloha` |
 | Secrets | Keychain / Secret Service; fallback `…/aloha/secrets.toml` (0600) | Credential Manager; fallback as left |
 | Cache (images, instance info) | `$XDG_CACHE_HOME/aloha` | `%LocalAppData%\aloha\cache` |
-| State (drafts, last listing, locks) | `$XDG_STATE_HOME/aloha` | `%LocalAppData%\aloha\state` |
+| State (drafts, what was last synced, last listing, locks) | `$XDG_STATE_HOME/aloha` | `%LocalAppData%\aloha\state` |
 
 `ALOHA_CONFIG_DIR` overrides all of them, for tests and portable setups. The
 file fallback prints a one-line warning once per account. Nothing secret is
@@ -218,7 +247,8 @@ aloha delete POST [--redraft]
 aloha favorite|unfavorite POST  aloha boost|unboost POST
 aloha save|unsave POST          aloha pin|unpin POST
 aloha vote POST CHOICE...
-aloha drafts list|edit|post|delete   # kept locally, like the other clients
+aloha drafts list|edit|post|delete   # kept locally, synced once connected (§5.7)
+aloha drafts connect | sync [--on|--off]
 aloha scheduled list|edit|cancel
 ```
 No text and stdin a TTY → opens `$VISUAL`/`$EDITOR` with a commented template
@@ -320,7 +350,8 @@ commands when stdin is not a TTY).
   back, `x` expand CW, `v` open media externally, `:` command line (accepts any
   CLI command, e.g. `:follow @anna`), `Q` quit.
 - **Composer**: in-TUI editor with a character count against the server's limit,
-  audience picker, CW and attachments; `Ctrl-E` switches to `$EDITOR`.
+  audience picker, CW and attachments; `Ctrl-E` switches to `$EDITOR`,
+  `Ctrl-D` keeps the text as a draft, which is then synced in the background.
 - **Live**: the current timeline and the Activities count are checked once a
   minute (over the streaming connection later). New posts are queued behind a "N new posts" line, so the
   view does not jump.

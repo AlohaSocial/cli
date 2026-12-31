@@ -108,6 +108,8 @@ type Request struct {
 	JSON         any
 	Form         url.Values
 	Multipart    *Multipart
+	Body         []byte // sent as it is, with ContentType
+	ContentType  string
 	Header       http.Header
 	NoAuth       bool
 	UseNextcloud bool // HTTP Basic with the Nextcloud app password + OCS-APIRequest
@@ -200,6 +202,9 @@ func (c *Client) Resolve(path string, fromRoot bool) (*url.URL, error) {
 	}
 	return base.ResolveReference(rel), nil
 }
+
+// RootURL is the address of the Nextcloud the API belongs to.
+func (c *Client) RootURL() string { return c.root().String() }
 
 func (c *Client) root() *url.URL {
 	if c.Root != nil {
@@ -458,6 +463,8 @@ func bytesPayload(b []byte, contentType string) *payload {
 // encodeBody prepares the body of a request; nil means there is none.
 func encodeBody(req Request) (*payload, error) {
 	switch {
+	case req.Body != nil:
+		return bytesPayload(req.Body, req.ContentType), nil
 	case req.Multipart != nil:
 		return encodeMultipart(req.Multipart)
 	case req.Form != nil:

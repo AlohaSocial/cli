@@ -112,6 +112,9 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		m.prompt, cmd = m.prompt.Update(k)
 		return cmd
 	case modeCompose:
+		if key == "ctrl+d" && m.composer.canKeep {
+			return m.keepDraft()
+		}
 		cmd, send, cancel, editor := m.composer.update(k)
 		switch {
 		case cancel:

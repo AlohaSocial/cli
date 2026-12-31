@@ -164,7 +164,7 @@ func (a *App) prepare(cmd *cobra.Command) error {
 	}
 	for c := cmd; c != nil; c = c.Parent() {
 		if c.Annotations[alohaOnlyKey] == "true" {
-			if err := a.requireAloha(cmd.Context(), c.Name()); err != nil {
+			if err := a.requireAloha(cmd.Context(), c.CommandPath()); err != nil {
 				return err
 			}
 			break
@@ -196,13 +196,13 @@ func (a *App) prepare(cmd *cobra.Command) error {
 }
 
 // requireAloha fails with exit 7 when the current account's server is not Aloha Social.
-func (a *App) requireAloha(ctx context.Context, what string) error {
+func (a *App) requireAloha(ctx context.Context, command string) error {
 	_, acct, err := a.Client(ctx)
 	if err != nil {
 		return nil // let the command report the sign-in problem itself
 	}
 	if !acct.Info.IsAloha {
-		return errUnsupported("`aloha " + what + "`")
+		return errUnsupported("`" + command + "`")
 	}
 	return nil
 }

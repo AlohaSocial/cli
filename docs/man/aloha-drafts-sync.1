@@ -1,0 +1,43 @@
+.TH "ALOHA-DRAFTS-SYNC" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-drafts-sync \- Sync the drafts with your other devices now, or turn that off
+.SH SYNOPSIS
+.B aloha drafts sync [flags]
+.SH DESCRIPTION
+Drafts of a connected account (`aloha drafts connect`) are synced by
+themselves: before they are listed, edited or posted, and after one is made,
+changed or deleted. A server that cannot be reached is only a warning, and
+the next sync catches up. This command syncs right away.
+
+When two devices changed the same draft, the newer version stays the draft
+and the older one is kept beside it as a copy. A draft that was deleted on
+one device and changed on another since comes back. Pictures that are still
+files on this machine stay here; the other devices learn how many there are.
+
+--off keeps drafts on this machine only. The files that are in your Nextcloud
+already, and the app password, stay.
+.SH OPTIONS
+.nf
+      --off   do not sync by itself any more
+      --on    sync by itself again
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha drafts sync
+  aloha drafts sync --off
+.fi
+.SH SEE ALSO
+aloha-drafts(1)

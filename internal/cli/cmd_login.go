@@ -47,7 +47,8 @@ so this works over SSH. --browser opens a browser on this machine instead.
 where Nextcloud asks for your password.
 
 --nextcloud adds a Nextcloud app password to an Aloha account, for attaching
-from your Files.
+from your Files and for the same drafts on all your devices (see
+` + "`" + `aloha drafts sync --help` + "`" + `).
 
 A server without the sign-in by code (Aloha Social 0.24 and older) uses a browser
 on this machine. Over SSH, forward a port for the answer: connect with
@@ -94,7 +95,7 @@ there and open the address it prints on your own computer.`,
 				return app.loginNextcloud(ctx, acct, noQR)
 			}
 			if acct.Info.IsAloha && app.InIsTTY() && app.OutIsTTY() && !app.Flags.Quiet {
-				fmt.Fprint(app.Err, "\nAlso sign in to Nextcloud, for attaching from your Files? [y/N] ")
+				fmt.Fprint(app.Err, "\nAlso sign in to Nextcloud, for attaching from your Files and for drafts on all your devices? [y/N] ")
 				line, _ := bufio.NewReader(app.In).ReadString('\n')
 				if a := strings.ToLower(strings.TrimSpace(line)); a == "y" || a == "yes" {
 					return app.loginNextcloud(ctx, acct, noQR)
@@ -107,7 +108,7 @@ there and open the address it prints on your own computer.`,
 	f := cmd.Flags()
 	f.BoolVar(&browser, "browser", false, "sign in with a browser on this machine")
 	f.BoolVar(&admin, "admin", false, "also ask for the moderation scopes (browser only)")
-	f.BoolVar(&nextcloud, "nextcloud", false, "add a Nextcloud app password, for attaching from your Files")
+	f.BoolVar(&nextcloud, "nextcloud", false, "add a Nextcloud app password, for attaching from your Files and for syncing drafts")
 	f.BoolVar(&noQR, "no-qr", false, "do not draw a QR code for the sign-in link")
 	f.StringVar(&scopes, "scopes", "", "OAuth scopes to ask for (default \""+defaultScopes+"\")")
 	f.IntVar(&port, "port", 0, "loopback port for --browser (default: any free port)")
@@ -204,8 +205,8 @@ func (a *App) login(ctx context.Context, server, scopes string, admin, browser, 
 	if acct.Scopes == "" {
 		acct.Scopes = scopes
 	}
-	if old, ok := cfg.Accounts[name]; ok && old.NextcloudUser != "" {
-		acct.NextcloudUser = old.NextcloudUser
+	if old, ok := cfg.Accounts[name]; ok {
+		acct.NextcloudUser, acct.DraftSyncOff = old.NextcloudUser, old.DraftSyncOff
 	}
 	sec := &store.Secret{AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken, ExpiresAt: tok.ExpiresAt(), ClientSecret: app.ClientSecret}
 	if old, err := a.Secrets.Get(name); err == nil {
@@ -310,7 +311,10 @@ func (a *App) loginNextcloud(ctx context.Context, acct *store.Account, noQR bool
 	if err := cfg.Save(); err != nil {
 		return err
 	}
-	a.Printf("Nextcloud access added for %s (as %s).\n", acct.Name, ap.LoginName)
+	if a.client != nil && a.account.Name == acct.Name {
+		a.client.Nextcloud = &api.BasicAuth{User: ap.LoginName, Password: ap.AppPassword}
+	}
+	a.Printf("Nextcloud access added for %s (as %s).\n", acct.Name, render.CleanLine(ap.LoginName))
 	return nil
 }
 

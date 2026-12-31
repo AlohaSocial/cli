@@ -54,6 +54,8 @@ type Server struct {
 	Revoked      []string
 	// Calls holds every request with its decoded parameters, oldest first.
 	Calls []Call
+	// Nextcloud is the Nextcloud around Aloha Social.
+	Nextcloud *Nextcloud
 
 	stubs map[string]stub
 }
@@ -66,6 +68,7 @@ type Call struct {
 	Form   url.Values     // urlencoded or multipart form fields
 	JSON   map[string]any // a JSON object body
 	Files  []string       // names of uploaded multipart files
+	Header http.Header
 }
 
 type stub struct {
@@ -126,7 +129,7 @@ func (s *Server) CallsTo(method, path string) int {
 
 // record decodes the request's parameters and leaves the body readable.
 func (s *Server) record(r *http.Request) {
-	c := Call{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query()}
+	c := Call{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone()}
 	raw, _ := io.ReadAll(r.Body)
 	_ = r.Body.Close()
 	ct := r.Header.Get("Content-Type")
@@ -164,6 +167,7 @@ func New(t testing.TB, opts Options) *Server {
 		Favourited: map[string]bool{},
 		stubs:      map[string]stub{},
 	}
+	s.Nextcloud = &Nextcloud{srv: s, users: map[string]ncUser{}, files: map[string]ncFile{}, fail: map[string]int{}}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.handle))
 	t.Cleanup(s.Close)
 	return s
@@ -205,6 +209,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, st.status, st.body)
+		return
+	}
+	if !s.Opts.Mastodon && s.Nextcloud.handle(w, r) {
 		return
 	}
 	switch {

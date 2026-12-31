@@ -545,6 +545,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.composer.text.SetValue(msg.text)
 		return m, nil
+	case draftsSyncedMsg:
+		if msg.err != nil {
+			return m, m.setToast("The drafts are not synced: "+errText(msg.err)+". They are safe on this machine.", true)
+		}
+		return m, nil
 	case postedMsg:
 		if m.composer != nil {
 			m.composer.sending = false
@@ -720,9 +725,36 @@ func (m *Model) startCompose(kind string, st *api.Status) {
 		c.quote = string(sh.ID)
 		c.context = fmt.Sprintf("Quoting %s: %s", render.CleanLine(sh.Account.Name()), excerpt(sh, 80))
 	}
+	c.canKeep = m.opts.SaveDraft != nil && m.acct != nil
 	c.markClean()
 	m.composer = c
 	m.mode = modeCompose
+}
+
+// keepDraft closes the composer and keeps what is in it as a draft. The draft
+// is on the disk before the composer goes; the other devices get it afterwards.
+func (m *Model) keepDraft() tea.Cmd {
+	c := m.composer
+	if c.sending {
+		return nil
+	}
+	if strings.TrimSpace(c.text.Value()) == "" && len(c.media) == 0 {
+		c.err = "there is nothing to keep"
+		return nil
+	}
+	name, err := m.opts.SaveDraft(m.acct, c.request())
+	if err != nil {
+		c.err = "could not be kept as a draft: " + errText(err)
+		return nil
+	}
+	m.composer = nil
+	m.mode = modeNormal
+	toast := m.setToast("Kept as draft "+name+". See :drafts", false)
+	if m.opts.SyncDrafts == nil {
+		return toast
+	}
+	run, ctx, client, acct := m.opts.SyncDrafts, m.ctx, m.client, m.acct
+	return tea.Batch(toast, func() tea.Msg { return draftsSyncedMsg{err: run(ctx, client, acct)} })
 }
 
 func (m *Model) send() tea.Cmd {

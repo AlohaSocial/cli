@@ -49,7 +49,8 @@ One small binary, no runtime, works over SSH.
 - **It's made for moderators.** Reports, account actions, domain blocks and trends
   can all be handled from the terminal.
 - **It's Aloha Social all the way.** For you, Photos, Videos, Shorts, Collections, Statistics,
-  On this day, account backups and attachments straight from your Files.
+  On this day, account backups, attachments straight from your Files, and the same
+  drafts here, on the web and in the apps.
 
 ## A quick tour
 
@@ -82,6 +83,23 @@ $ aloha post                       # opens $EDITOR, with the thread you reply to
 ```
 
 <img src="docs/media/post.gif" alt="Posting a photo with alt text, seeing it at the top of the feed, then favoriting and saving it with @1" width="860">
+
+### Finish it later
+
+```console
+$ aloha post --draft "Notes from the harbour walk"
+$ aloha drafts                     # what you have not sent yet
+$ aloha drafts edit 6f96           # the start of its id is enough
+$ aloha drafts post 6f96
+$ aloha drafts connect             # once: the same drafts on all your devices
+```
+
+Drafts are on this machine only until you run `aloha drafts connect`. From then
+on they are kept in the folder *Aloha Social/Drafts* of your own Nextcloud
+Files, where the Aloha apps keep theirs, and are synced whenever you list or
+change them. Without a connection everything goes on working and the next sync
+catches up. If you changed a draft on two devices, you keep both versions.
+`aloha drafts sync --off` stops it.
 
 ### Threads and Activities
 
@@ -202,7 +220,8 @@ Open the link on any device, check the code and approve it. That's all.
 |---|---|
 | `aloha login SERVER --browser` | sign in with a browser on this machine instead |
 | `aloha login SERVER --admin` | add the moderation scopes (always in the browser, where you confirm your password) |
-| `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files |
+| `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files and for syncing drafts |
+| `aloha drafts connect` | the same, and sync your drafts right away |
 | `aloha account list` / `use` / `whoami` | several accounts, one of them the default; `--account` on any command |
 | `aloha logout` | sign out on the server and forget the token here |
 
@@ -257,7 +276,7 @@ keyring, tokens go to a file only you can read, and `aloha` tells you so once.
 
 Aloha Social gets every command. Any other Mastodon-compatible server gets
 everything except the Aloha Social features (For you, Collections, Statistics,
-On this day, backups and attaching from your Files). Those commands are hidden there, and if you call one anyway it
+On this day, backups, attaching from your Files and syncing drafts). Those commands are hidden there, and if you call one anyway it
 exits with code 7.
 
 ## Build from source

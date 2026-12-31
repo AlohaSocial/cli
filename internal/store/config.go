@@ -31,9 +31,11 @@ type Account struct {
 	Admin    bool   `toml:"admin"`
 	Insecure bool   `toml:"insecure,omitempty"`
 	// NextcloudUser is the login name for the Nextcloud app password, when there is one.
-	NextcloudUser string         `toml:"nextcloud_user,omitempty"`
-	AddedAt       time.Time      `toml:"added_at"`
-	Info          api.ServerInfo `toml:"server_info"`
+	NextcloudUser string `toml:"nextcloud_user,omitempty"`
+	// DraftSyncOff keeps drafts on this machine although there is an app password.
+	DraftSyncOff bool           `toml:"draft_sync_off,omitempty"`
+	AddedAt      time.Time      `toml:"added_at"`
+	Info         api.ServerInfo `toml:"server_info"`
 }
 
 // UI holds display preferences.
