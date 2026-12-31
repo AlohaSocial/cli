@@ -1,0 +1,17 @@
+Hallo Hamburg hallo.example.org - Suggested
+    A friendly test server called Hallo Hamburg.
+    German, English; Germany; Sign-up with approval; Plenty of places; Works
+    with Bluesky
+
+Atelier atelier.example.com
+    A friendly test server called Atelier.
+    French, English; France; Open sign-up; A few places left; Works with Bluesky
+
+The Reef reef.example.net
+    A friendly test server called The Reef.
+    English; Netherlands; Open sign-up; Places available; No Bluesky
+
+Full House full.example.org
+    A friendly test server called Full House.
+    English; United States; Closed; Full; No Bluesky
+

@@ -1,0 +1,21 @@
+Hallo Hamburg hallo.example.org
+A friendly test server called Hallo Hamburg.
+
+We are a small association.
+Everyone is welcome.
+
+  Languages       German, English
+  Country         Germany
+  Sign-up         Sign-up with approval
+  Places          Plenty of places
+  Bluesky         Works with Bluesky
+  Minimum age     16
+  Run by          Example e.V.
+  Their website   https://example.org
+  Terms           https://hallo.example.org/terms
+  Privacy policy  https://hallo.example.org/privacy
+
+Rules
+  1. Be kind.
+  2. No harassment.
+  3. No illegal content.

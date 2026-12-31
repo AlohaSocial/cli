@@ -67,6 +67,8 @@ internal/auth/        app registration, device flow, loopback flow (PKCE),
 internal/store/       config (TOML), keyring/file secrets, cache, local drafts,
                       "last listing" index for @N references
 internal/drafts/      draft sync: file format, merge rules, WebDAV folder
+internal/directory/   the signed server list of the Aloha Directory: verification,
+                      order, sign-up check
 internal/stream/      WebSocket streaming client, falls back to polling
 internal/render/      text, JSON and NDJSON renderers; HTML→text for post content
 internal/termimg/     kitty / iTerm2 / Sixel detection and encoding
@@ -192,6 +194,39 @@ refused with exit code 5.
 - Non-interactive use: `ALOHA_SERVER` + `ALOHA_TOKEN` skip the config completely
   (CI). No refreshing happens then.
 
+### 5.9 Finding a server
+
+`aloha servers` shows the servers of the Aloha Directory, the list that every
+Aloha app suggests from (`internal/directory`; the contract is `docs/lists.md`
+of the directory).
+
+- **Two files**, `keys.json` and `servers.json` under
+  `https://directory.aloha.social/lists/v1/`, and no other address; redirects are not
+  followed. The root key is compiled in; no flag, setting or environment
+  variable replaces it.
+- **Verification**: the Ed25519 signature is checked over the exact bytes of the payload,
+  before they are parsed: the key set against the root key, the list against the
+  active keys of that set. At most 8 MB are read. A serial has to be higher than the last accepted
+  one, unless the payload is the same. After a wrong signature or serial both files are
+  fetched once more. Failures are not reported anywhere.
+- **The last list** is kept in the state directory as it was signed, and verified again
+  whenever it is used. Once none of its signers is trusted any more it is
+  dropped, and its serial with it. It is used without asking again for 5 minutes, and with a
+  warning when no newer one can be had. It is marked as old after `expires_at` and not
+  shown after 90 days.
+- **Privacy**: fetched only by these commands, never by another one, without cookies,
+  `If-None-Match`, language, or the version in the `User-Agent`. Filters and order are local. Logos are not
+  fetched.
+- **Order**: can be joined now (`signup.state` open and not full), shares the language
+  (`--language`, or the locale's), featured, `weight × balance`, name. The first that can be
+  joined is marked *Suggested*. Bluesky is supported where `atproto.enabled` is
+  true, and not where it is missing.
+- **Text of the list** is cleaned like posts are (§13) and cut to a sensible length. Entries
+  whose `domain` is not a plain host name are left out, as are links that are not https.
+- **`join`** asks the server's own `/api/v2/instance` whether `registrations.enabled` is
+  still true, then opens or prints `registrations.url`, which has to be https on that
+  host. Exit codes: 4 not listed, 5 full or closed, 8 no list, or no usable answer.
+
 ## 6. Storage
 
 | What | macOS / Linux | Windows |
@@ -199,7 +234,7 @@ refused with exit code 5.
 | Config (`config.toml`: accounts, defaults, UI options) | `$XDG_CONFIG_HOME/aloha` (default `~/.config/aloha`) | `%AppData%\aloha` |
 | Secrets | Keychain / Secret Service; fallback `…/aloha/secrets.toml` (0600) | Credential Manager; fallback as left |
 | Cache (images, instance info) | `$XDG_CACHE_HOME/aloha` | `%LocalAppData%\aloha\cache` |
-| State (drafts, what was last synced, last listing, locks) | `$XDG_STATE_HOME/aloha` | `%LocalAppData%\aloha\state` |
+| State (drafts, what was last synced, last listing, last server list, locks) | `$XDG_STATE_HOME/aloha` | `%LocalAppData%\aloha\state` |
 
 `ALOHA_CONFIG_DIR` overrides all of them, for tests and portable setups. The
 file fallback prints a one-line warning once per account. Nothing secret is
@@ -221,6 +256,8 @@ in state per account). Accounts: `@user`, `@user@server` or an account URL.
 aloha login [SERVER] [--browser] [--admin] [--nextcloud] [--scopes S] [--no-qr]
 aloha logout [ACCOUNT] [--all]
 aloha account list | use NAME | remove NAME | whoami
+aloha servers [--bluesky] [--language de] [--limit N|--all]   # find a server (§5.9)
+aloha servers show SERVER | join SERVER
 ```
 
 ### Reading
@@ -322,6 +359,8 @@ commands when stdin is not a TTY).
 - **`--json`**: the API entities exactly as the server returned them, with no
   re-shaping. Lists are a JSON array; `--all` follows `Link` pagination. Streaming
   is NDJSON, one event per line: `{"event": "update", "payload": {…}}`.
+  `aloha servers` prints the verified entries under the names the directory gives them, cleaned, with
+  `bluesky`, `joinable` and `suggested` as booleans.
 - **stderr** gets progress and warnings; stdout only gets results.
 - **Exit codes**:
 

@@ -1,0 +1,29 @@
+.TH "ALOHA-SERVERS-LIST" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-servers-list \- List the servers, those you can join now first
+.SH SYNOPSIS
+.B aloha servers list [flags]
+.SH DESCRIPTION
+List the servers, those you can join now first
+.SH OPTIONS
+.nf
+      --all               show every server
+      --bluesky           only servers that support Bluesky
+      --language string   only servers in this language (a code such as de or en)
+  -n, --limit int         how many servers to show (default 20)
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH SEE ALSO
+aloha-servers(1)

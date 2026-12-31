@@ -3,7 +3,8 @@
 
 Sign in to a server
 
-Sign in to an Aloha Social or Mastodon-compatible server.
+Sign in to an Aloha Social or Mastodon-compatible server. No account yet?
+`aloha servers` lists servers you can join.
 
 By default you get a short code to approve in any browser, on any device,
 so this works over SSH. --browser opens a browser on this machine instead.

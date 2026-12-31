@@ -1,0 +1,7 @@
+  SERVER               NAME           LANGUAGES        SIGN-UP   PLACES      BLUESKY
+● hallo.example.org    Hallo Hamburg  German, English  Approval  Plenty      yes
+  atelier.example.com  Atelier        French, English  Open      A few left  yes
+  reef.example.net     The Reef       English          Open      Available   no
+  full.example.org     Full House     English          Closed    Full        no
+
+● Suggested

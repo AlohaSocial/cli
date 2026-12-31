@@ -218,6 +218,7 @@ Open the link on any device, check the code and approve it. That's all.
 
 | | |
 |---|---|
+| `aloha servers` | no account yet? find a server to join; see [Find a server](#find-a-server) |
 | `aloha login SERVER --browser` | sign in with a browser on this machine instead |
 | `aloha login SERVER --admin` | add the moderation scopes (always in the browser, where you confirm your password) |
 | `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files and for syncing drafts |
@@ -227,10 +228,28 @@ Open the link on any device, check the code and approve it. That's all.
 
 `ALOHA_SERVER` and `ALOHA_TOKEN` skip all of this, for CI and bots.
 
+### Find a server
+
+```console
+$ aloha servers                      # the ones you can join now come first
+$ aloha servers --bluesky            # only those that support Bluesky
+$ aloha servers --language de
+$ aloha servers show social.example.org   # rules, terms, privacy policy, who runs it
+$ aloha servers join social.example.org   # its sign-up page, if it still takes new accounts
+```
+
+The servers come from the [Aloha Directory](https://directory.aloha.social),
+which signs its list; a list whose signature is not right is not shown. It is
+fetched only when you run one of these commands, and sorted on your machine:
+neither your language nor anything else about you is sent. The directory is
+new, so the list may still be empty. Any server you know works with
+`aloha login` as before.
+
 ## Output for scripts
 
 - Text goes to stdout and progress goes to stderr. Colour is only used on a terminal, and `NO_COLOR` is honoured.
-- `--json` prints exactly what the server sent. `aloha watch --json` prints one event per line.
+- `--json` prints exactly what the server sent; for `aloha servers` it is the verified
+  list, with `bluesky`, `joinable` and `suggested` as true or false. `aloha watch --json` prints one event per line.
 - Exit codes:
 
 | Code | Meaning |
@@ -255,7 +274,7 @@ passes for success.
 | Settings | `~/.config/aloha/config.toml` | `%AppData%\aloha\config.toml` |
 | Tokens | Keychain / Secret Service | Credential Manager |
 | Cache | `~/.cache/aloha` | `%LocalAppData%\aloha\cache` |
-| Drafts | `~/.local/state/aloha` | `%LocalAppData%\aloha\state` |
+| Drafts, the last server list | `~/.local/state/aloha` | `%LocalAppData%\aloha\state` |
 
 Display settings go into the `[ui]` section of `config.toml`:
 

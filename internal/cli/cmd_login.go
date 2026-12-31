@@ -39,7 +39,8 @@ func newLoginCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login [SERVER]",
 		Short: "Sign in to a server",
-		Long: `Sign in to an Aloha Social or Mastodon-compatible server.
+		Long: `Sign in to an Aloha Social or Mastodon-compatible server. No account yet?
+` + "`" + `aloha servers` + "`" + ` lists servers you can join.
 
 By default you get a short code to approve in any browser, on any device,
 so this works over SSH. --browser opens a browser on this machine instead.
@@ -71,8 +72,9 @@ there and open the address it prints on your own computer.`,
 			}
 			if server == "" {
 				if !app.InIsTTY() {
-					return usageErr("which server? `aloha login SERVER`")
+					return usageErr("which server? `aloha login SERVER`; `aloha servers` lists servers you can join")
 				}
+				app.Info("No account yet? `aloha servers` lists servers you can join.")
 				fmt.Fprint(app.Err, "Server address: ")
 				line, _ := bufio.NewReader(app.In).ReadString('\n')
 				server = strings.TrimSpace(line)

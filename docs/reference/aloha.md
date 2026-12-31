@@ -67,6 +67,7 @@ the last listing you printed (for example `aloha favorite @3`).
 * [aloha saved](aloha_saved.md) — Your Saved posts (only you see them)
 * [aloha scheduled](aloha_scheduled.md) — Posts waiting to go out: list, move, cancel
 * [aloha search](aloha_search.md) — Search people, hashtags and posts
+* [aloha servers](aloha_servers.md) — Find a server to join, in the Aloha Directory
 * [aloha settings](aloha_settings.md) — Show and change your account settings
 * [aloha show](aloha_show.md) — Show a post with its thread
 * [aloha statistics](aloha_statistics.md) — How your posts are doing: reach, favorites, boosts, best times

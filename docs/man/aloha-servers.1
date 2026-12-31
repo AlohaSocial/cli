@@ -1,0 +1,42 @@
+.TH "ALOHA-SERVERS" 1 "Dec 2026" "Aloha CLI" "Aloha CLI Manual"
+.SH NAME
+aloha-servers \- Find a server to join, in the Aloha Directory
+.SH SYNOPSIS
+.B aloha servers [flags]
+.SH DESCRIPTION
+Find a server to join. The Aloha Directory (https://directory.aloha.social)
+checks servers and publishes a signed list of them; `aloha servers` shows it,
+the servers you can join now first. No sign-in is needed.
+
+The list is fetched only when you run one of these commands, and nothing about
+you is sent: sorting and filtering happen on this machine. Servers that share
+the language of your system come first.
+.SH OPTIONS
+.nf
+      --all               show every server
+      --bluesky           only servers that support Bluesky
+      --language string   only servers in this language (a code such as de or en)
+  -n, --limit int         how many servers to show (default 20)
+.fi
+.SH GLOBAL OPTIONS
+.nf
+  -a, --account string   account to use (user@server); the default is set with: aloha account use
+      --debug            log requests to stderr (tokens are redacted)
+  -x, --expand           show content behind content warnings and sensitive media
+      --insecure         allow plain http to a test server (never for admin sign-in)
+      --json             print the server's JSON instead of text
+      --no-color         no colour (also NO_COLOR=1)
+      --no-images        never draw pictures inline
+      --plain            plain text: no colour, symbols or box drawing (screen readers)
+  -q, --quiet            print only results, no progress
+  -y, --yes              do not ask for confirmation
+.fi
+.SH EXAMPLES
+.nf
+  aloha servers
+  aloha servers --bluesky --language de
+  aloha servers show social.example.org
+  aloha servers join social.example.org
+.fi
+.SH SEE ALSO
+aloha(1), aloha-servers-join(1), aloha-servers-list(1), aloha-servers-show(1)
