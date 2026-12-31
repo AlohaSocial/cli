@@ -243,7 +243,7 @@ func newStatisticsCmd(app *App) *cobra.Command {
 	cmd := alohaOnly(&cobra.Command{
 		Use:     "statistics",
 		Aliases: []string{"stats"},
-		Short:   "How your posts are doing: reach, likes, boosts, best times",
+		Short:   "How your posts are doing: reach, favorites, boosts, best times",
 		Example: "  aloha statistics\n  aloha statistics --days 90\n  aloha statistics --export csv -o stats.csv",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -324,7 +324,7 @@ func (a *App) printStatistics(s map[string]any, days int) {
 	cnt := func(f float64) string { return render.Count(int64(f)) }
 	row("Posts", fmt.Sprintf("%s  %s", t.Bold.Render(cnt(num(s, "posts", "total"))),
 		t.Faint.Render(fmt.Sprintf("%s originals · %s replies · %s boosts", cnt(num(s, "posts", "originals")), cnt(num(s, "posts", "replies")), cnt(num(s, "posts", "boosts"))))))
-	row("Likes", t.Accent.Render(cnt(num(s, "engagement", "likes"))))
+	row("Favorites", t.Accent.Render(cnt(num(s, "engagement", "likes"))))
 	row("Boosts", cnt(num(s, "engagement", "boosts")))
 	row("Replies", cnt(num(s, "engagement", "replies")))
 	if q := num(s, "engagement", "quotes"); q > 0 {

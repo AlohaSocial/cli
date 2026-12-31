@@ -7,7 +7,7 @@ Save posts (only you see your Saved posts) (`unsave` takes it back)
 aloha save POST... [flags]
 ```
 
-Aliases: `unsave`, `bookmark`
+Aliases: `unsave`, `bookmark`, `unbookmark`
 
 ## Examples
 

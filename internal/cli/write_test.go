@@ -301,9 +301,16 @@ func TestRWPostActions(t *testing.T) {
 		path string
 		said string
 	}{
-		{[]string{"like", "@1"}, "/api/v1/statuses/105/favourite", "Liked"},
-		{[]string{"unlike", "@1"}, "/api/v1/statuses/105/unfavourite", "Unliked"},
-		{[]string{"like", "--undo", "@1"}, "/api/v1/statuses/105/unfavourite", "Unliked"},
+		{[]string{"favorite", "@1"}, "/api/v1/statuses/105/favourite", "Favorited"},
+		{[]string{"unfavorite", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
+		{[]string{"favorite", "--undo", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
+		{[]string{"favourite", "@1"}, "/api/v1/statuses/105/favourite", "Favorited"},
+		{[]string{"unfavourite", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
+		{[]string{"fav", "@1"}, "/api/v1/statuses/105/favourite", "Favorited"},
+		{[]string{"unfav", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
+		{[]string{"like", "@1"}, "/api/v1/statuses/105/favourite", "Favorited"},
+		{[]string{"unlike", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
+		{[]string{"like", "--undo", "@1"}, "/api/v1/statuses/105/unfavourite", "Removed from favorites:"},
 		{[]string{"boost", "@4"}, "/api/v1/statuses/101/reblog", "Boosted"},
 		{[]string{"unboost", "@4"}, "/api/v1/statuses/101/unreblog", "Boost removed from"},
 		{[]string{"save", "@3"}, "/api/v1/statuses/102/bookmark", "Saved"},

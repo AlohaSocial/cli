@@ -7,7 +7,7 @@ Boost posts to your followers (`unboost` takes it back)
 aloha boost POST... [flags]
 ```
 
-Aliases: `unboost`, `reblog`
+Aliases: `unboost`, `reblog`, `unreblog`
 
 ## Examples
 

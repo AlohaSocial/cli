@@ -176,7 +176,10 @@ func TestRWFeedSources(t *testing.T) {
 		{[]string{"feed", "shorts", "--scope", "global", "--max", "104"}, "/api/v1/timelines/public", map[string]string{"only_short": "true", "local": "", "max_id": "104"}},
 		{[]string{"feed", "--max", "104", "--since", "100"}, "/api/v1/timelines/home", map[string]string{"max_id": "104", "since_id": "100"}},
 		{[]string{"saved"}, "/api/v1/bookmarks", nil},
+		{[]string{"favorites"}, "/api/v1/favourites", nil},
+		{[]string{"favourites"}, "/api/v1/favourites", nil},
 		{[]string{"liked"}, "/api/v1/favourites", nil},
+		{[]string{"likes"}, "/api/v1/favourites", nil},
 	}
 	for _, c := range cases {
 		before := e.srv.CallsTo("GET", c.path)

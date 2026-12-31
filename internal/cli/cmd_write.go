@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -79,7 +80,7 @@ func (p *postFlags) add(cmd *cobra.Command, withReply bool) {
 	f.StringArrayVar(&p.in.Alt, "alt", nil, "description of the attachment at the same position (repeatable)")
 	f.StringArrayVar(&p.in.FromFiles, "from-files", nil, "attach a file from your Files (needs `aloha login --nextcloud`)")
 	f.StringVar(&p.in.SpoilerText, "cw", "", "content warning shown before the text")
-	f.StringVarP(&p.in.Visibility, "visibility", "v", "", "public, unlisted (quiet public), followers or direct")
+	f.StringVarP(&p.in.Visibility, "visibility", "v", "", "public, unlisted, followers or direct")
 	f.StringVar(&p.pollRaw, "poll", "", `poll choices separated by "|", e.g. "Tea|Coffee"`)
 	f.StringVar(&p.pollExpires, "poll-expires", "1d", "how long the poll runs (30m, 6h, 3d …)")
 	f.BoolVar(&p.in.PollMulti, "poll-multiple", false, "allow several choices")
@@ -855,22 +856,26 @@ func redraftInput(st *api.Status) *PostInput {
 }
 
 type postAction struct {
-	use, undo, short, path, done string
-	aliases                      []string
+	use, undo, short, path string
+	done, undone           string   // what is said, before the post's excerpt
+	aliases, undoAliases   []string // other names that work, too
 }
 
 var postActions = []postAction{
-	{"like", "unlike", "Like posts", "favourite", "Liked", []string{"fav"}},
-	{"boost", "unboost", "Boost posts to your followers", "reblog", "Boosted", []string{"reblog"}},
-	{"save", "unsave", "Save posts (only you see your Saved posts)", "bookmark", "Saved", []string{"bookmark"}},
-	{"pin", "unpin", "Pin your own posts to your profile", "pin", "Pinned", nil},
+	{"favorite", "unfavorite", "Favorite posts", "favourite", "Favorited", "Removed from favorites:",
+		[]string{"fav", "favourite", "like"}, []string{"unfav", "unfavourite", "unlike"}},
+	{"boost", "unboost", "Boost posts to your followers", "reblog", "Boosted", "Boost removed from",
+		[]string{"reblog"}, []string{"unreblog"}},
+	{"save", "unsave", "Save posts (only you see your Saved posts)", "bookmark", "Saved", "Removed from Saved:",
+		[]string{"bookmark"}, []string{"unbookmark"}},
+	{"pin", "unpin", "Pin your own posts to your profile", "pin", "Pinned", "Unpinned", nil, nil},
 }
 
 func newActionCmd(app *App, act postAction) *cobra.Command {
 	var undo bool
 	cmd := &cobra.Command{
 		Use:     act.use + " POST...",
-		Aliases: append([]string{act.undo}, act.aliases...),
+		Aliases: append(append([]string{act.undo}, act.aliases...), act.undoAliases...),
 		Short:   act.short + " (`" + act.undo + "` takes it back)",
 		Example: fmt.Sprintf("  aloha %s @1 @3\n  aloha %s @1", act.use, act.undo),
 		Args:    cobra.MinimumNArgs(1),
@@ -880,21 +885,12 @@ func newActionCmd(app *App, act postAction) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			reverse := undo || cmd.CalledAs() == act.undo
+			reverse := undo || cmd.CalledAs() == act.undo || slices.Contains(act.undoAliases, cmd.CalledAs())
 			path := act.path
 			done := act.done
 			if reverse {
 				path = "un" + act.path
-				done = "Un" + strings.ToLower(act.done[:1]) + act.done[1:]
-				if act.use == "like" {
-					done = "Unliked"
-				}
-				if act.use == "boost" {
-					done = "Boost removed from"
-				}
-				if act.use == "save" {
-					done = "Removed from Saved:"
-				}
+				done = act.undone
 			}
 			var raws []json.RawMessage
 			for _, ref := range args {

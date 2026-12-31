@@ -214,9 +214,9 @@ func TestMoveAndLike(t *testing.T) {
 	}
 	press(t, m, "l")
 	if !m.placeView().entries[0].status.Favourited {
-		t.Fatal("like did not update the post")
+		t.Fatal("l did not update the post")
 	}
-	if m.toast != "Liked." {
+	if m.toast != "Favorited." {
 		t.Fatalf("toast = %q", m.toast)
 	}
 }

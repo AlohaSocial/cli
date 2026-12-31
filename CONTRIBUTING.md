@@ -9,7 +9,7 @@ Thank you for helping. A few things keep the project easy to work on:
 - **Style:** `gofmt`, `go vet` and `staticcheck` must be clean (`make lint`). Every source file starts with
   SPDX headers (`MIT`); the repository is REUSE-compliant.
 - **Wording:** use the Aloha Social web app's terms (*My Feed, For you, Activities, Direct messages, Saved,
-  Like, Boost*), so the CLI reads like the other clients.
+  Favorite, Boost, Unlisted*), so the CLI reads like the other clients.
 - **Server text is untrusted.** Everything a server sends goes through `render.Clean` (or `CleanLine`)
   before it is printed, so posts cannot send terminal escape sequences.
 - **Docs:** the command reference and man pages are generated from the command tree (`make docs`); edit

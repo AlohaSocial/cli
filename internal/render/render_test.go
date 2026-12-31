@@ -174,7 +174,7 @@ func TestStatusExpandAndImages(t *testing.T) {
 
 func TestNotificationText(t *testing.T) {
 	n := &api.Notification{Type: "favourite", Account: api.Account{DisplayName: "Aiko"}}
-	if NotificationText(n) != "Aiko liked your post" {
+	if NotificationText(n) != "Aiko favorited your post" {
 		t.Error(NotificationText(n))
 	}
 	n.Type = "follow_request"
@@ -196,5 +196,13 @@ func TestNotificationSummaryFitsTheWidth(t *testing.T) {
 	}
 	if !strings.HasSuffix(lines[1], "…") {
 		t.Errorf("a cut summary ends with an ellipsis: %q", lines[1])
+	}
+}
+
+func TestUnlistedIsCalledUnlisted(t *testing.T) {
+	st := &api.Status{ID: "1", Visibility: "unlisted", Content: "<p>x</p>", FavouritesCount: 2}
+	out := NewTheme(&strings.Builder{}, false, true, 80).Status(st, StatusOpts{})
+	if !strings.Contains(out, "unlisted") || !strings.Contains(out, "favorites 2") {
+		t.Errorf("got %q", out)
 	}
 }

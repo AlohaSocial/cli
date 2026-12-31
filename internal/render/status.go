@@ -162,7 +162,7 @@ func (t *Theme) counts(s *api.Status) string {
 	out := []string{
 		part("↩", "replies", int64(s.RepliesCount), false, t.Faint),
 		part("↻", "boosts", int64(s.ReblogsCount), s.Reblogged, t.Good),
-		part("♥", "likes", int64(s.FavouritesCount), s.Favourited, t.Accent),
+		part("♥", "favorites", int64(s.FavouritesCount), s.Favourited, t.Accent),
 	}
 	if s.Bookmarked {
 		out = append(out, t.Accent.Render(t.Sym("⚑ saved", "saved")))
@@ -176,7 +176,7 @@ func (t *Theme) counts(s *api.Status) string {
 func visibilityLabel(v string) string {
 	switch v {
 	case "unlisted":
-		return "quiet public"
+		return "unlisted"
 	case "private":
 		return "followers"
 	case "direct":

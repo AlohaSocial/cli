@@ -6,7 +6,7 @@ Open the full-screen terminal client
 Open the full-screen client: a sidebar with your feeds, Activities, direct
 messages, lists and tags; the timeline; and, on wide terminals, the open
 thread beside it. Press ? inside for the keys; they are the web app's
-(j/k, l like, b boost, r reply, n new post …).
+(j/k, l favorite, b boost, r reply, n new post …).
 
 ```
 aloha tui [flags]

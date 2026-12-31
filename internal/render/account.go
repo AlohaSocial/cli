@@ -114,7 +114,7 @@ func NotificationText(n *api.Notification) string {
 	case "reblog":
 		return who + " boosted your post"
 	case "favourite":
-		return who + " liked your post"
+		return who + " favorited your post"
 	case "follow":
 		return who + " followed you"
 	case "follow_request":

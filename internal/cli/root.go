@@ -71,7 +71,7 @@ from the command line: feeds, posts, Activities, direct messages, profiles,
 lists and moderation. Run ` + "`aloha tui`" + ` for the full-screen client.
 
 Posts and accounts can be named by id, by URL, or as @N: the Nth item of
-the last listing you printed (for example ` + "`aloha like @3`" + `).`,
+the last listing you printed (for example ` + "`aloha favorite @3`" + `).`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {

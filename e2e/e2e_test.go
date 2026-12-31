@@ -4,7 +4,7 @@
 //go:build e2e
 
 // Package e2e runs the real aloha binary against a real Aloha Social (or
-// Mastodon-compatible) server. It posts, replies, likes, saves and deletes as
+// Mastodon-compatible) server. It posts, replies, favorites, saves and deletes as
 // the signed-in account, and cleans up after itself.
 //
 // It needs a test account, never a personal one:
@@ -125,20 +125,20 @@ func TestPostLifecycle(t *testing.T) {
 		t.Fatalf("show: content %q lacks %s", shown.Content, marker)
 	}
 
-	// like and save, then undo both
-	ok(t, "like", st.ID)
+	// favorite and save, then undo both
+	ok(t, "favorite", st.ID)
 	ok(t, "save", st.ID)
 	if s := show(t, st.ID); !s.Favourited || !s.Bookmarked {
-		t.Errorf("after like and save: favourited %v bookmarked %v", s.Favourited, s.Bookmarked)
+		t.Errorf("after favorite and save: favourited %v bookmarked %v", s.Favourited, s.Bookmarked)
 	}
 	saved := jsonOf[[]status](t, ok(t, "saved", "--json", "-n", "40"))
 	if !containsID(saved, st.ID) {
 		t.Errorf("saved does not list %s", st.ID)
 	}
-	ok(t, "unlike", st.ID)
+	ok(t, "unfavorite", st.ID)
 	ok(t, "unsave", st.ID)
 	if s := show(t, st.ID); s.Favourited || s.Bookmarked {
-		t.Errorf("after unlike and unsave: favourited %v bookmarked %v", s.Favourited, s.Bookmarked)
+		t.Errorf("after unfavorite and unsave: favourited %v bookmarked %v", s.Favourited, s.Bookmarked)
 	}
 
 	// a reply shows up in the thread

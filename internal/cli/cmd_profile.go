@@ -313,7 +313,7 @@ func newSavedCmd(app *App) *cobra.Command {
 }
 
 func newLikedCmd(app *App) *cobra.Command {
-	return newOwnStatusListCmd(app, "liked", []string{"favourites", "favorites"}, "Posts you liked", "/api/v1/favourites", "Liked")
+	return newOwnStatusListCmd(app, "favorites", []string{"favourites", "liked", "likes"}, "Your Favorites: posts you favorited", "/api/v1/favourites", "Favorites")
 }
 
 func newOwnStatusListCmd(app *App, use string, aliases []string, short, path, title string) *cobra.Command {

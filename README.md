@@ -45,7 +45,7 @@ One small binary, no runtime, works over SSH.
   any says so.
 - **It's tested against the real thing.** Every command has tests against a
   fake server, and an end-to-end test runs the real binary against a real
-  Aloha Social server: posting, replying, liking, saving and deleting.
+  Aloha Social server: posting, replying, favoriting, saving and deleting.
 - **It's made for moderators.** Reports, account actions, domain blocks and trends
   can all be handled from the terminal.
 - **It's Aloha Social all the way.** For you, Photos, Videos, Shorts, Collections, Statistics,
@@ -64,7 +64,7 @@ $ aloha feed -n 3
 Every item gets a number. Use it in the next command:
 
 ```console
-$ aloha like @2
+$ aloha favorite @2
 $ aloha reply @2 "Gorgeous light!"
 $ aloha show @2          # the post with its whole thread
 $ aloha open @2 --media  # its photos in your image viewer
@@ -81,7 +81,7 @@ $ aloha post --schedule "2026-12-24 09:00" "Merry Christmas!"
 $ aloha post                       # opens $EDITOR, with the thread you reply to below the cut line
 ```
 
-<img src="docs/media/post.gif" alt="Posting a photo with alt text, seeing it at the top of the feed, then liking and saving it with @1" width="860">
+<img src="docs/media/post.gif" alt="Posting a photo with alt text, seeing it at the top of the feed, then favoriting and saving it with @1" width="860">
 
 ### Threads and Activities
 
@@ -99,7 +99,7 @@ $ aloha watch activities           # live, until you press Ctrl-C
 ### Script it
 
 ```console
-# The links of today's most liked posts in Local
+# The links of today's most favorited posts in Local
 $ aloha feed local -n 40 --json | jq -r 'sort_by(-.favourites_count)[:5][].url'
 
 # Post the latest release from CI, without any config file
@@ -137,7 +137,7 @@ draw pictures inline in kitty, Ghostty, iTerm2, WezTerm and Sixel terminals.
 | Key | | Key | |
 |---|---|---|---|
 | `j` / `k` | next / previous post | `n` | new post |
-| `l` or `f` | like | `r` | reply |
+| `l` or `f` | favorite | `r` | reply |
 | `b` | boost | `q` | quote |
 | `s` | save | `e` | edit your post |
 | `o` / Enter | open the thread | `x` | show content behind a warning |

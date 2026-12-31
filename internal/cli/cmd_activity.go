@@ -72,7 +72,7 @@ func (a *App) listingRef(ctx context.Context, ref, kind string) (string, bool, e
 var notificationTypeAliases = map[string]string{
 	"mentions": "mention", "replies": "mention", "reply": "mention",
 	"boosts": "reblog", "boost": "reblog", "reblogs": "reblog",
-	"likes": "favourite", "like": "favourite", "favourites": "favourite", "favorite": "favourite",
+	"favorite": "favourite", "favorites": "favourite", "favourites": "favourite", "likes": "favourite", "like": "favourite",
 	"follows": "follow", "followers": "follow",
 	"requests": "follow_request", "follow-requests": "follow_request",
 	"polls": "poll", "posts": "status", "edits": "update", "quotes": "quote",
@@ -85,7 +85,7 @@ func newActivitiesCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "activities",
 		Aliases: []string{"notifications", "activity", "notifs"},
-		Short:   "Show your Activities: mentions, likes, boosts, follows",
+		Short:   "Show your Activities: mentions, favorites, boosts, follows",
 		Long: `Show your Activities, newest first.
 
 Each entry is numbered. @N names the post the entry is about when there is
@@ -210,7 +210,7 @@ one (so ` + "`aloha reply @2`" + ` answers a mention), and otherwise the person
 	f := cmd.Flags()
 	f.BoolVar(&unread, "unread", false, "only what came since you last marked Activities as read")
 	f.BoolVar(&markRead, "mark-read", false, "mark what is shown as read (in every app)")
-	f.StringSliceVarP(&types, "types", "t", nil, "only these kinds: mention, reblog, favourite, follow, follow_request, poll, status, update, quote")
+	f.StringSliceVarP(&types, "types", "t", nil, "only these kinds: mention, reblog, favorite, follow, follow_request, poll, status, update, quote")
 	return cmd
 }
 

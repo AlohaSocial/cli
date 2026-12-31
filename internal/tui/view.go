@@ -432,7 +432,7 @@ func (m *Model) renderStatusBar() string {
 	case m.mode == modeCompose:
 		left = th.Faint.Render("Writing a post")
 	default:
-		left = th.Faint.Render("j/k move · o open · l like · b boost · r reply · n new · / search · : command · ? help · Q quit")
+		left = th.Faint.Render("j/k move · o open · l favorite · b boost · r reply · n new · / search · : command · ? help · Q quit")
 	}
 	right := ""
 	if m.acct != nil {

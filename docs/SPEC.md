@@ -180,7 +180,7 @@ headers and tokens.
 ## 7. Commands (v1)
 
 Wording follows the web app (Frank's rule of 2026-11-22): *My Feed, For you,
-Local, Global, Activities, Direct messages, Saved, Drafts, Statistics, Like,
+Local, Global, Activities, Direct messages, Saved, Drafts, Statistics, Favorite,
 Boost*. Command names are short English verbs or nouns.
 
 **Referring to posts and accounts.** Wherever a post is expected: its id, its
@@ -215,7 +215,7 @@ aloha post [TEXT|-] [--reply-to POST] [--quote POST] [--media FILE --alt TEXT]..
 aloha reply POST [TEXT|-]       # short form of post --reply-to
 aloha edit POST                 # opens $EDITOR with the current text
 aloha delete POST [--redraft]
-aloha like|unlike POST          aloha boost|unboost POST
+aloha favorite|unfavorite POST  aloha boost|unboost POST
 aloha save|unsave POST          aloha pin|unpin POST
 aloha vote POST CHOICE...
 aloha drafts list|edit|post|delete   # kept locally, like the other clients
@@ -248,7 +248,7 @@ aloha lists list | show | create | rename | delete | add | remove
 aloha tags followed | follow TAG | unfollow TAG
 aloha filters list | add | edit | delete
 aloha collections list | show | create | add | remove      # Aloha only
-aloha saved | liked                                        # own Saved / liked posts
+aloha saved | favorites                                    # own Saved posts / Favorites
 aloha statistics [--days 0|30|90|365] [--export csv|json]  # Aloha only
 aloha memories                                             # On this day, Aloha only
 aloha backup status | run                                  # Aloha only
@@ -313,7 +313,7 @@ commands when stdin is not a TTY).
   Activities with an unread count, Direct messages, Discover, lists, followed tags)
   and the timeline. On wide terminals (≥ 140 columns) a third pane shows the
   open thread. Narrow terminals show one pane with a breadcrumb.
-- **Keys**, the same as the web app: `j`/`k` next/previous, `l`/`f` Like,
+- **Keys**, the same as the web app: `j`/`k` next/previous, `l`/`f` Favorite,
   `b` Boost, `r` reply, `o`/Enter open the thread, `n` new post, `g` My Feed,
   `?` help. Additionally `s` save, `q` quote, `e` edit own post, `/` search,
   `1`–`9` sidebar places, `a` account switcher, `Tab` next pane, `Esc`/`h`
@@ -460,7 +460,7 @@ becomes exit 7, not a crash).
 | 0 | Repo, CI, licence, mock server, `api` client core, config/secrets | `aloha api GET /api/v1/instance` works against Aloha and Mastodon |
 | 1 | Sign-in (device, browser, admin), accounts, refresh lock | Sign-in, refresh with two processes at once, logout, all tested |
 | 2 | Reading: feed, show, thread, search, discover, profile, open; text/JSON/plain output; inline images | Golden tests for all renderers |
-| 3 | Writing: post/reply/edit/delete with media, polls, schedule, drafts; like/boost/save/pin/vote | Bot use case: post from CI with `ALOHA_TOKEN` |
+| 3 | Writing: post/reply/edit/delete with media, polls, schedule, drafts; favorite/boost/save/pin/vote | Bot use case: post from CI with `ALOHA_TOKEN` |
 | 4 | Activities, requests, messages, `watch` (streaming + polling fallback) | NDJSON stream stable for an hour |
 | 5 | Relations: follow/block/mute, lists, tags, filters, collections, statistics, memories, backup, export, apps, settings | — |
 | 6 | Moderation (`mod …`) over the admin API; §16.1 result | Against a test server with reports |

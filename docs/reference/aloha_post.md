@@ -40,7 +40,7 @@ Aliases: `toot`, `new`
       --reply-to string                      reply to this post (id, URL or @N)
       --schedule string                      publish later: "2026-12-24 09:00" (local time) or RFC 3339
       --sensitive                            mark the attachments as sensitive
-  -v, --visibility string                    public, unlisted (quiet public), followers or direct
+  -v, --visibility string                    public, unlisted, followers or direct
 ```
 
 ## Global options

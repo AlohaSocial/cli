@@ -22,8 +22,6 @@ func audienceLabel(v string) string {
 	switch v {
 	case "":
 		return "your default"
-	case "unlisted":
-		return "quiet public"
 	case "private":
 		return "followers"
 	}

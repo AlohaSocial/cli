@@ -16,7 +16,7 @@ Type "aloha feed -n 1"
 Sleep 300ms
 Enter
 Sleep 3s
-Type "aloha like @1 && aloha save @1"
+Type "aloha favorite @1 && aloha save @1"
 Sleep 300ms
 Enter
 Sleep 4s

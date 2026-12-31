@@ -8,7 +8,7 @@ from the command line: feeds, posts, Activities, direct messages, profiles,
 lists and moderation. Run `aloha tui` for the full-screen client.
 
 Posts and accounts can be named by id, by URL, or as @N: the Nth item of
-the last listing you printed (for example `aloha like @3`).
+the last listing you printed (for example `aloha favorite @3`).
 
 ## Options
 
@@ -28,7 +28,7 @@ the last listing you printed (for example `aloha like @3`).
 ## Commands
 
 * [aloha account](aloha_account.md) — List, switch and remove signed-in accounts
-* [aloha activities](aloha_activities.md) — Show your Activities: mentions, likes, boosts, follows
+* [aloha activities](aloha_activities.md) — Show your Activities: mentions, favorites, boosts, follows
 * [aloha api](aloha_api.md) — Call any API route with your sign-in (like `gh api`)
 * [aloha apps](aloha_apps.md) — Apps signed in to your account, and signing one out
 * [aloha backup](aloha_backup.md) — Backups of your account into your Files
@@ -41,13 +41,13 @@ the last listing you printed (for example `aloha like @3`).
 * [aloha drafts](aloha_drafts.md) — Posts kept on this machine: list, edit, post, delete
 * [aloha edit](aloha_edit.md) — Edit one of your posts (opens your editor unless --text is given)
 * [aloha export](aloha_export.md) — Export one of your lists as CSV, the way other servers import it
+* [aloha favorite](aloha_favorite.md) — Favorite posts (`unfavorite` takes it back)
+* [aloha favorites](aloha_favorites.md) — Your Favorites: posts you favorited
 * [aloha feed](aloha_feed.md) — Read a feed (My Feed by default)
 * [aloha filters](aloha_filters.md) — Keyword filters: hide or warn about posts with certain words
 * [aloha follow](aloha_follow.md) — Follow accounts
 * [aloha followers](aloha_followers.md) — List who follows an account (you by default)
 * [aloha following](aloha_following.md) — List who an account follows (you by default)
-* [aloha like](aloha_like.md) — Like posts (`unlike` takes it back)
-* [aloha liked](aloha_liked.md) — Posts you liked
 * [aloha lists](aloha_lists.md) — Make and manage lists of accounts (read one with `aloha feed list NAME`)
 * [aloha login](aloha_login.md) — Sign in to a server
 * [aloha logout](aloha_logout.md) — Sign out: revoke the token on the server and forget it here
@@ -69,7 +69,7 @@ the last listing you printed (for example `aloha like @3`).
 * [aloha search](aloha_search.md) — Search people, hashtags and posts
 * [aloha settings](aloha_settings.md) — Show and change your account settings
 * [aloha show](aloha_show.md) — Show a post with its thread
-* [aloha statistics](aloha_statistics.md) — How your posts are doing: reach, likes, boosts, best times
+* [aloha statistics](aloha_statistics.md) — How your posts are doing: reach, favorites, boosts, best times
 * [aloha tags](aloha_tags.md) — Hashtags you follow (read one with `aloha feed tag TAG`)
 * [aloha thread](aloha_thread.md) — Show the replies to a post as a tree
 * [aloha tui](aloha_tui.md) — Open the full-screen terminal client

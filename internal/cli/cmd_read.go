@@ -325,7 +325,7 @@ func (a *App) printStatuses(title string, items []api.Status, raws []json.RawMes
 	}
 	a.infoHidden(hidden)
 	if next != "" && a.OutIsTTY() && last != "" {
-		a.Info("%s", t.Faint.Render(fmt.Sprintf("Older: aloha %s --max %s  ·  act on a post with @N, e.g. aloha like @1", strings.TrimSpace(again), last)))
+		a.Info("%s", t.Faint.Render(fmt.Sprintf("Older: aloha %s --max %s  ·  act on a post with @N, e.g. aloha favorite @1", strings.TrimSpace(again), last)))
 	}
 	return nil
 }

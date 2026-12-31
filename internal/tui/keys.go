@@ -19,7 +19,7 @@ import (
 var helpLines = [][2]string{
 	{"j / k, ↓ / ↑", "next / previous post"},
 	{"o, Enter", "open the thread (or the tag, profile, report)"},
-	{"l, f", "like / unlike"},
+	{"l, f", "favorite / remove from favorites"},
 	{"b", "boost / remove boost"},
 	{"s", "save / unsave"},
 	{"r", "reply"},
@@ -217,9 +217,9 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		if post != nil {
 			sh := post.Shown()
 			if sh.Favourited {
-				return statusAction(m.client, string(sh.ID), "unfavourite", "Unliked.")
+				return statusAction(m.client, string(sh.ID), "unfavourite", "Removed from favorites.")
 			}
-			return statusAction(m.client, string(sh.ID), "favourite", "Liked.")
+			return statusAction(m.client, string(sh.ID), "favourite", "Favorited.")
 		}
 	case "b":
 		if post != nil {
