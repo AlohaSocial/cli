@@ -90,8 +90,8 @@ social network*, *A client for the social web*, and three ways to start.
 
 1. **I have an account**: asks for the server's address, then §5.1.
 2. **Find a server with free accounts**: the servers of the Aloha Directory with
-   open sign-up. One of them in full shows country, operator, contact address,
-   terms and rules; the contact and whether it still takes people come from the
+   open sign-up, and whether each works with Bluesky. One of them in full shows
+   country, operator, contact address, terms and rules; the contact and whether it still takes people come from the
    server itself (`/api/v2/instance`). Its sign-up page (`registrations.url`, on
    the same host only) opens in the browser, then the sign-in follows.
 3. **Run your own server**: opens <https://aloha.social/docs/admin/>.

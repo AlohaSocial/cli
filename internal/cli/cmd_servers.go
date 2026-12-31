@@ -38,7 +38,8 @@ func newServersCmd(app *App) *cobra.Command {
 		Use:   "servers [DOMAIN]",
 		Short: "Find a server with free accounts",
 		Long: `List the servers in the Aloha Directory that offer free accounts, or show
-one of them in full: its country, who runs it, its contact address and rules.
+one of them in full: its country, who runs it, its contact address, whether it
+works with Bluesky, and its rules.
 
 The list is signed by the Aloha Directory (` + directory.Website + `), and
 the signature is checked before anything is shown.`,
@@ -228,6 +229,13 @@ func capacityText(s *directory.Server) string {
 	return "Places free"
 }
 
+func blueskyText(s *directory.Server) string {
+	if s.Atproto.Enabled {
+		return "Works with Bluesky"
+	}
+	return "No Bluesky"
+}
+
 // serverSummary is one server of a list. mark is its number, when it can be chosen.
 func (a *App) serverSummary(s *directory.Server, mark string) string {
 	t := a.Theme()
@@ -247,7 +255,7 @@ func (a *App) serverSummary(s *directory.Server, mark string) string {
 	if n := render.CleanLine(s.Operator.Name); n != "" {
 		facts = append(facts, "run by "+n)
 	}
-	facts = append(facts, capacityText(s))
+	facts = append(facts, capacityText(s), blueskyText(s))
 	text := t.Wrap(strings.Join(facts, t.Sym(" · ", ", ")), t.Width-len(indent), indent)
 	for l := range strings.SplitSeq(strings.TrimSuffix(text, "\n"), "\n") {
 		b.WriteString(t.Faint.Render(l) + "\n")
@@ -300,6 +308,7 @@ func (a *App) serverDetails(s *directory.Server, live *liveServer) string {
 		}
 	}
 	row("Accounts", signup)
+	row("Bluesky", blueskyText(s))
 	if s.MinAge > 0 {
 		row("Minimum age", fmt.Sprint(s.MinAge))
 	}

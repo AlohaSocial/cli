@@ -79,6 +79,10 @@ type Server struct {
 	Account struct {
 		StorageMB int `json:"storage_mb"`
 	} `json:"account"`
+	Atproto struct {
+		// Enabled says whether the server supports Bluesky; without it, it does not.
+		Enabled bool `json:"enabled"`
+	} `json:"atproto"`
 	State   string   `json:"state"`
 	Weight  *float64 `json:"weight"`
 	Balance *float64 `json:"balance"`

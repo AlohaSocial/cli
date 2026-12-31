@@ -4,7 +4,8 @@
 Find a server with free accounts
 
 List the servers in the Aloha Directory that offer free accounts, or show
-one of them in full: its country, who runs it, its contact address and rules.
+one of them in full: its country, who runs it, its contact address, whether it
+works with Bluesky, and its rules.
 
 The list is signed by the Aloha Directory (https://directory.aloha.social/), and
 the signature is checked before anything is shown.

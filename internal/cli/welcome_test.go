@@ -21,8 +21,9 @@ var listed = map[string]any{
 	"operator":    map[string]any{"name": "Example e.V.", "website": "https://example.org/"},
 	"moderation":  map[string]any{"moderators": 4, "response_hours": 24},
 	"terms_url":   "https://social.example.org/terms", "rules": []string{"Be kind.", "No spam."}, "min_age": 16,
-	"signup": map[string]any{"mode": "approval", "email_required": true, "state": "open", "capacity": "plenty"},
-	"state":  "listed",
+	"signup":  map[string]any{"mode": "approval", "email_required": true, "state": "open", "capacity": "plenty"},
+	"atproto": map[string]any{"enabled": true},
+	"state":   "listed",
 }
 
 // atTerminal runs a command as somebody typing at a terminal.
@@ -152,7 +153,11 @@ func TestNoWelcomeForScripts(t *testing.T) {
 func TestServers(t *testing.T) {
 	e := newBareEnv(t, mocktest.Options{Signup: "/signup"})
 	full := map[string]any{"domain": "full.example.org", "signup": map[string]any{"state": "open", "capacity": "full"}}
-	e.withDirectory(listed, full)
+	noBluesky := map[string]any{
+		"domain": "reef.example.net", "name": "The Reef", "languages": []string{"fr"},
+		"signup": map[string]any{"mode": "open", "state": "open", "capacity": "few"},
+	}
+	e.withDirectory(listed, full, noBluesky)
 	out, stderr, code := e.run("", "servers")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)

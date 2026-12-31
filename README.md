@@ -227,7 +227,7 @@ Open the link on any device, check the code and approve it. That's all.
 | `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files and for syncing drafts |
 | `aloha drafts connect` | the same, and sync your drafts right away |
 | `aloha account list` / `use` / `whoami` | several accounts, one of them the default; `--account` on any command |
-| `aloha servers` / `aloha servers DOMAIN` | servers with free accounts: country, who runs them, contact, rules |
+| `aloha servers` / `aloha servers DOMAIN` | servers with free accounts: country, who runs them, contact, Bluesky, rules |
 | `aloha logout` | sign out on the server and forget the token here |
 
 `ALOHA_SERVER` and `ALOHA_TOKEN` skip all of this, for CI and bots.
