@@ -81,7 +81,7 @@ func newTestApp(stdin string) (*App, *bytes.Buffer, *bytes.Buffer) {
 func (e *env) run(stdin string, args ...string) (string, string, int) {
 	app, out, errb := newTestApp(stdin)
 	root := NewRoot(app)
-	root.SetArgs(args)
+	root.SetArgs(append([]string{}, args...)) // nil would mean the test binary's own
 	err := root.ExecuteContext(context.Background())
 	if err != nil {
 		fmt.Fprintln(errb, "aloha: "+Explain(err))
