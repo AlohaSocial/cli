@@ -15,6 +15,7 @@ require (
 	github.com/zalando/go-keyring v0.2.9
 	golang.org/x/net v0.65.0
 	golang.org/x/term v0.49.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -40,6 +41,5 @@ require (
 	github.com/spf13/pflag v1.0.9 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/text v0.45.0 // indirect
 	rsc.io/qr v0.2.0 // indirect
 )

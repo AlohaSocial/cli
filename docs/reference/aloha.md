@@ -10,6 +10,13 @@ lists and moderation. Run `aloha tui` for the full-screen client.
 Posts and accounts can be named by id, by URL, or as @N: the Nth item of
 the last listing you printed (for example `aloha like @3`).
 
+On a machine nobody has signed in on yet, `aloha` alone shows the ways to
+get started.
+
+```
+aloha
+```
+
 ## Options
 
 ```
@@ -67,6 +74,7 @@ the last listing you printed (for example `aloha like @3`).
 * [aloha saved](aloha_saved.md) — Your Saved posts (only you see them)
 * [aloha scheduled](aloha_scheduled.md) — Posts waiting to go out: list, move, cancel
 * [aloha search](aloha_search.md) — Search people, hashtags and posts
+* [aloha servers](aloha_servers.md) — Find a server with free accounts
 * [aloha settings](aloha_settings.md) — Show and change your account settings
 * [aloha show](aloha_show.md) — Show a post with its thread
 * [aloha statistics](aloha_statistics.md) — How your posts are doing: reach, likes, boosts, best times

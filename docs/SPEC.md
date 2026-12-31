@@ -81,6 +81,31 @@ Minimum Go version: the current stable release at the time the work starts.
 
 ## 5. Sign-in and accounts
 
+### 5.0 First run
+
+`aloha`, `aloha login` and `aloha tui`, on a terminal and with no account on this
+machine, show the same first screen as the other Aloha apps: *A calmer and better
+social network*, *A client for the social web*, and three ways to start.
+
+1. **I have an account**: asks for the server's address, then §5.1.
+2. **Find a server with free accounts**: the servers of the Aloha Directory with
+   open sign-up. One of them in full shows country, operator, contact address,
+   terms and rules; the contact and whether it still takes people come from the
+   server itself (`/api/v2/instance`). Its sign-up page (`registrations.url`, on
+   the same host only) opens in the browser, then the sign-in follows.
+3. **Run your own server**: opens <https://aloha.social/docs/admin/>.
+
+Scripts never see it: without a terminal, `aloha` prints its help and
+`aloha login` without a server is a usage error. `aloha servers` gives the list
+on its own, with `--json`.
+
+The list is `servers.json` of <https://directory.aloha.social/lists/v1/>. Its
+Ed25519 signature is checked against keys that a root key pinned in the program
+has signed, before the content is read. The signed files are kept in the state
+folder and verified again on every use, so a list is dropped when its key is
+revoked, an older list never replaces a newer one, and the list still works
+offline for 90 days.
+
 ### 5.1 Server discovery
 
 `aloha login cloud.example.com` (scheme optional, https assumed):
@@ -190,6 +215,7 @@ in state per account). Accounts: `@user`, `@user@server` or an account URL.
 ### Sign-in and accounts
 ```
 aloha login [SERVER] [--browser] [--admin] [--nextcloud] [--scopes S] [--no-qr]
+aloha servers [DOMAIN]          # servers with free accounts, from the Aloha Directory
 aloha logout [ACCOUNT] [--all]
 aloha account list | use NAME | remove NAME | whoami
 ```

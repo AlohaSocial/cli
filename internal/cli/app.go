@@ -5,6 +5,7 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -63,6 +64,8 @@ type App struct {
 	theme *render.Theme
 
 	inTTY bool // tests: treat stdin as a terminal
+
+	lines *bufio.Reader
 }
 
 // NewApp makes an App writing to the process's stdio.
@@ -389,6 +392,33 @@ func (t *tokenSource) Refresh(ctx context.Context, refused string) (bool, error)
 	}
 	t.sec = fresh
 	return true, nil
+}
+
+// ask prints a question and reads one line of the answer. An answer that ends
+// with the input (Ctrl-D) is io.EOF; Ctrl-C ends the wait for one.
+func (a *App) ask(ctx context.Context, question string) (string, error) {
+	fmt.Fprint(a.Err, question)
+	if a.lines == nil {
+		a.lines = bufio.NewReader(a.In)
+	}
+	type answer struct {
+		line string
+		err  error
+	}
+	got := make(chan answer, 1)
+	go func() {
+		line, err := a.lines.ReadString('\n')
+		got <- answer{strings.TrimSpace(line), err}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case r := <-got:
+		if r.line != "" {
+			return r.line, nil
+		}
+		return "", r.err
+	}
 }
 
 // confirm asks a yes/no question on the terminal; without one it needs --yes.

@@ -155,4 +155,4 @@ func (c *Config) Current(name string) (*Account, error) {
 }
 
 // ErrNotSignedIn is returned when there is no account at all.
-var ErrNotSignedIn = errors.New("not signed in: run `aloha login SERVER`")
+var ErrNotSignedIn = errors.New("not signed in: run `aloha` to get started, or `aloha login SERVER`")

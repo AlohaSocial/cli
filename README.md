@@ -183,6 +183,10 @@ checksums with a Sigstore signature, and an SBOM for every archive.
 
 ## Sign in
 
+Run `aloha` and choose how to start: sign in to the server you have an account on, find a server
+with free accounts in the [Aloha Directory](https://directory.aloha.social/), or read how to
+[run your own](https://aloha.social/docs/admin/). If you know your server, go straight there:
+
 ```console
 $ aloha login cloud.example.com
 ```
@@ -202,6 +206,7 @@ Open the link on any device, check the code and approve it. That's all.
 | `aloha login SERVER --admin` | add the moderation scopes (always in the browser, where you confirm your password) |
 | `aloha login --nextcloud` | add an app password of the Nextcloud your server runs on, for attaching from your Files |
 | `aloha account list` / `use` / `whoami` | several accounts, one of them the default; `--account` on any command |
+| `aloha servers` / `aloha servers DOMAIN` | servers with free accounts: country, who runs them, contact, rules |
 | `aloha logout` | sign out on the server and forget the token here |
 
 `ALOHA_SERVER` and `ALOHA_TOKEN` skip all of this, for CI and bots.
