@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -132,7 +131,8 @@ func roffEscape(s string) string {
 func manPage(c *cobra.Command) string {
 	var b strings.Builder
 	title := strings.ToUpper(strings.ReplaceAll(c.CommandPath(), " ", "-"))
-	fmt.Fprintf(&b, ".TH %q 1 %q \"Aloha CLI\" \"Aloha CLI Manual\"\n", title, time.Now().Format("Jan 2006"))
+	// Omit the build date so committed man pages are reproducible across months.
+	fmt.Fprintf(&b, ".TH %q 1 %q \"Aloha CLI\" \"Aloha CLI Manual\"\n", title, "")
 	fmt.Fprintf(&b, ".SH NAME\n%s \\- %s\n", strings.ReplaceAll(c.CommandPath(), " ", "-"), roffEscape(c.Short))
 	if c.Runnable() {
 		fmt.Fprintf(&b, ".SH SYNOPSIS\n.B %s\n", roffEscape(c.UseLine()))
